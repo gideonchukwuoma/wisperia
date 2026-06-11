@@ -4,18 +4,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../providers/preferences_provider.dart';
 
-final themeServiceProvider = StateNotifierProvider<ThemeService, ThemeMode>((
-  ref,
-) {
-  final prefs = ref.watch(sharedPreferencesProvider);
-  return ThemeService(prefs);
-});
+final themeServiceProvider = NotifierProvider<ThemeService, ThemeMode>(
+  ThemeService.new,
+);
 
-class ThemeService extends StateNotifier<ThemeMode> {
-  ThemeService(this._prefs) : super(_readThemeMode(_prefs));
-
+class ThemeService extends Notifier<ThemeMode> {
   static const _themeModeKey = 'theme_mode';
-  final SharedPreferences _prefs;
+
+  SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
+
+  @override
+  ThemeMode build() {
+    return _readThemeMode(_prefs);
+  }
 
   static ThemeMode _readThemeMode(SharedPreferences prefs) {
     final savedValue = prefs.getString(_themeModeKey);

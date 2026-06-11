@@ -22,35 +22,29 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           Text('Appearance', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: AppSpacing.lg),
-          RadioListTile<ThemeMode>(
-            value: ThemeMode.system,
+          RadioGroup<ThemeMode>(
             groupValue: themeMode,
             onChanged: (value) {
               if (value != null) {
                 ref.read(themeServiceProvider.notifier).setThemeMode(value);
               }
             },
-            title: const Text('System'),
-          ),
-          RadioListTile<ThemeMode>(
-            value: ThemeMode.light,
-            groupValue: themeMode,
-            onChanged: (value) {
-              if (value != null) {
-                ref.read(themeServiceProvider.notifier).setThemeMode(value);
-              }
-            },
-            title: const Text('Light'),
-          ),
-          RadioListTile<ThemeMode>(
-            value: ThemeMode.dark,
-            groupValue: themeMode,
-            onChanged: (value) {
-              if (value != null) {
-                ref.read(themeServiceProvider.notifier).setThemeMode(value);
-              }
-            },
-            title: const Text('Dark'),
+            child: Column(
+              children: [
+                RadioListTile<ThemeMode>(
+                  value: ThemeMode.system,
+                  title: const Text('System'),
+                ),
+                RadioListTile<ThemeMode>(
+                  value: ThemeMode.light,
+                  title: const Text('Light'),
+                ),
+                RadioListTile<ThemeMode>(
+                  value: ThemeMode.dark,
+                  title: const Text('Dark'),
+                ),
+              ],
+            ),
           ),
         ],
       ),

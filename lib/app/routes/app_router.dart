@@ -9,7 +9,7 @@ import '../../features/splash/presentation/screens/splash_screen.dart';
 part 'app_router.g.dart';
 
 @Riverpod(keepAlive: true)
-GoRouter appRouter(AppRouterRef ref) {
+GoRouter appRouter(Ref ref) {
   return GoRouter(
     initialLocation: SplashScreen.routePath,
     routes: [
