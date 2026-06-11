@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -96,6 +97,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   }
 
   Future<void> _completeOnboarding() async {
+    HapticFeedback.mediumImpact();
     _autoAdvanceTimer?.cancel();
     await ref.read(onboardingCompletedProvider.notifier).complete();
     if (!mounted) return;
@@ -137,7 +139,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                         Text(
                           slide.description,
                           style: textTheme.bodyLarge?.copyWith(
-                            color: AppColors.kcTextSecondaryLight,
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? AppColors.kcTextSecondaryDark
+                                : AppColors.kcTextSecondaryLight,
                           ),
                         ),
                         const Spacer(),
@@ -244,6 +249,11 @@ class _ProgressBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final trackColor = isDark
+        ? AppColors.kcBorderDark
+        : AppColors.kcBorderLight;
+
     return Row(
       children: List.generate(totalPages, (index) {
         final isCurrent = index == currentPage;
@@ -269,7 +279,7 @@ class _ProgressBars extends StatelessWidget {
                     return LinearProgressIndicator(
                       value: value,
                       minHeight: 8,
-                      backgroundColor: AppColors.kcBorderLight,
+                      backgroundColor: trackColor,
                       valueColor: const AlwaysStoppedAnimation(
                         AppColors.kcPrimary,
                       ),

@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../app/constants/app_colors.dart';
 import '../../../discover/presentation/screens/discover_screen.dart';
@@ -45,6 +46,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
     BottomNavigationBarItem(icon: Icon(CupertinoIcons.gear), label: 'Settings'),
   ];
 
+  void _onTabSelected(int value) {
+    HapticFeedback.selectionClick();
+    setState(() => _index = value);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
@@ -55,12 +61,12 @@ class _MainShellScreenState extends State<MainShellScreen> {
           ? _LiquidBottomBar(
               currentIndex: _index,
               items: _items,
-              onTap: (value) => setState(() => _index = value),
+              onTap: _onTabSelected,
             )
           : _FallbackBottomBar(
               currentIndex: _index,
               items: _items,
-              onTap: (value) => setState(() => _index = value),
+              onTap: _onTabSelected,
             ),
     );
   }
@@ -108,21 +114,30 @@ class _FallbackBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NavigationBar(
-      elevation: 8,
-      selectedIndex: currentIndex,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      indicatorColor: AppColors.kcPrimary.withValues(alpha: 0.16),
-      onDestinationSelected: onTap,
-      destinations: items
-          .map(
-            (item) => NavigationDestination(
-              icon: item.icon,
-              selectedIcon: item.activeIcon,
-              label: item.label ?? '',
-            ),
-          )
-          .toList(growable: false),
+    return NavigationBarTheme(
+      data: NavigationBarThemeData(
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? const IconThemeData(color: AppColors.kcAccent)
+              : null,
+        ),
+      ),
+      child: NavigationBar(
+        elevation: 8,
+        selectedIndex: currentIndex,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        indicatorColor: AppColors.kcPrimary.withValues(alpha: 0.16),
+        onDestinationSelected: onTap,
+        destinations: items
+            .map(
+              (item) => NavigationDestination(
+                icon: item.icon,
+                selectedIcon: item.activeIcon,
+                label: item.label ?? '',
+              ),
+            )
+            .toList(growable: false),
+      ),
     );
   }
 }

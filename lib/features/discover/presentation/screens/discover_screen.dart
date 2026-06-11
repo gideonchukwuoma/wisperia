@@ -1,10 +1,12 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/constants/app_colors.dart';
 import '../../../../app/constants/app_spacing.dart';
+import '../../../../core/widgets/expandable_quote_card.dart';
 import '../../../quotes/domain/entities/quote.dart';
 import '../../../quotes/providers/quote_ui_providers.dart';
 
@@ -66,6 +68,7 @@ class DiscoverScreen extends ConsumerWidget {
                   selected: selected,
                   label: Text(category),
                   onSelected: (enabled) {
+                    HapticFeedback.selectionClick();
                     ref
                         .read(selectedCategoryFiltersProvider.notifier)
                         .toggle(category, enabled);
@@ -133,44 +136,71 @@ class _ScatterQuoteCard extends StatelessWidget {
       offset: Offset(0, dy),
       child: Transform.rotate(
         angle: rotate,
-        child: Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.kcQuoteCard,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.kcBorderLight),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                quote.category,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: AppColors.kcPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  quote.text,
-                  maxLines: 5,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                quote.author,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: AppColors.kcTextSecondaryLight,
-                ),
-              ),
-            ],
-          ),
+        child: ExpandableCard(
+          heroTag: 'discover-quote-${quote.id}',
+          card: _DiscoverCardBody(quote: quote),
+          expandedCard: _DiscoverCardBody(quote: quote, expanded: true),
         ),
+      ),
+    );
+  }
+}
+
+class _DiscoverCardBody extends StatelessWidget {
+  const _DiscoverCardBody({required this.quote, this.expanded = false});
+
+  final Quote quote;
+  final bool expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      width: expanded ? double.infinity : null,
+      padding: EdgeInsets.all(expanded ? AppSpacing.xl : AppSpacing.md),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.kcSurfaceDark : AppColors.kcQuoteCard,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark ? AppColors.kcBorderDark : AppColors.kcBorderLight,
+        ),
+      ),
+      child: Column(
+        mainAxisSize: expanded ? MainAxisSize.min : MainAxisSize.max,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            quote.category,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: isDark ? AppColors.kcSecondary : AppColors.kcPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          if (expanded)
+            Text(quote.text, style: Theme.of(context).textTheme.bodyLarge)
+          else
+            Expanded(
+              child: Text(
+                quote.text,
+                maxLines: 5,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            quote.author,
+            maxLines: expanded ? null : 1,
+            overflow: expanded ? null : TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: isDark
+                  ? AppColors.kcTextSecondaryDark
+                  : AppColors.kcTextSecondaryLight,
+            ),
+          ),
+        ],
       ),
     );
   }

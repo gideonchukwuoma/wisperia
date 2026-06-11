@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/constants/app_colors.dart';
@@ -30,6 +31,7 @@ class SettingsScreen extends ConsumerWidget {
             groupValue: themeMode,
             onChanged: (value) {
               if (value != null) {
+                HapticFeedback.selectionClick();
                 ref.read(themeServiceProvider.notifier).setThemeMode(value);
               }
             },
@@ -55,8 +57,10 @@ class SettingsScreen extends ConsumerWidget {
             value: remindersEnabled,
             title: const Text('Daily reminder'),
             subtitle: const Text('Receive a local daily quote reminder'),
-            onChanged: (value) =>
-                ref.read(remindersEnabledProvider.notifier).setEnabled(value),
+            onChanged: (value) {
+              HapticFeedback.selectionClick();
+              ref.read(remindersEnabledProvider.notifier).setEnabled(value);
+            },
           ),
           const SizedBox(height: AppSpacing.lg),
           Text('Font Size', style: Theme.of(context).textTheme.titleMedium),
@@ -68,13 +72,18 @@ class SettingsScreen extends ConsumerWidget {
             label: '${(fontScale * 100).round()}%',
             onChanged: (value) =>
                 ref.read(fontScaleProvider.notifier).setScale(value),
+            onChangeEnd: (_) => HapticFeedback.selectionClick(),
           ),
           const SizedBox(height: AppSpacing.xl),
           Container(
             padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.kcBorderLight),
+              border: Border.all(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.kcBorderDark
+                    : AppColors.kcBorderLight,
+              ),
             ),
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
