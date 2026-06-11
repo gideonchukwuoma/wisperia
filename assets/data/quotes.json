@@ -1,0 +1,74 @@
+[
+    {
+        "id": 1,
+        "text": "Discipline is choosing what you want most over what you want now.",
+        "author": "Abraham Lincoln",
+        "category": "Discipline"
+    },
+    {
+        "id": 2,
+        "text": "Success is the sum of small efforts repeated day in and day out.",
+        "author": "Robert Collier",
+        "category": "Success"
+    },
+    {
+        "id": 3,
+        "text": "A leader is one who knows the way, goes the way, and shows the way.",
+        "author": "John C. Maxwell",
+        "category": "Leadership"
+    },
+    {
+        "id": 4,
+        "text": "Your most unhappy customers are your greatest source of learning.",
+        "author": "Bill Gates",
+        "category": "Business"
+    },
+    {
+        "id": 5,
+        "text": "Do not save what is left after spending, but spend what is left after saving.",
+        "author": "Warren Buffett",
+        "category": "Wealth"
+    },
+    {
+        "id": 6,
+        "text": "Faith is taking the first step even when you do not see the whole staircase.",
+        "author": "Martin Luther King Jr.",
+        "category": "Faith"
+    },
+    {
+        "id": 7,
+        "text": "You have power over your mind, not outside events.",
+        "author": "Marcus Aurelius",
+        "category": "Stoicism"
+    },
+    {
+        "id": 8,
+        "text": "Focus on being productive instead of busy.",
+        "author": "Tim Ferriss",
+        "category": "Productivity"
+    },
+    {
+        "id": 9,
+        "text": "Where focus goes, energy flows.",
+        "author": "Tony Robbins",
+        "category": "Focus"
+    },
+    {
+        "id": 10,
+        "text": "The quality of your life is the quality of your relationships.",
+        "author": "Tony Robbins",
+        "category": "Relationships"
+    },
+    {
+        "id": 11,
+        "text": "The two most important days in your life are the day you are born and the day you find out why.",
+        "author": "Mark Twain",
+        "category": "Purpose"
+    },
+    {
+        "id": 12,
+        "text": "Growth is never by mere chance; it is the result of forces working together.",
+        "author": "James Cash Penney",
+        "category": "Growth"
+    }
+]
