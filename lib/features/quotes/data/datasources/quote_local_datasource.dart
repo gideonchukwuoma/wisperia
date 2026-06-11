@@ -30,4 +30,14 @@ class QuoteLocalDataSource {
     final index = (dayOfYear - 1) % records.length;
     return records[index];
   }
+
+  Future<List<QuoteRecord>> getAllQuotes() async {
+    final records = await _isar.quoteRecords.where().findAll();
+    records.sort((a, b) => a.quoteId.compareTo(b.quoteId));
+    return records;
+  }
+
+  Future<QuoteRecord?> getQuoteById(int quoteId) {
+    return _isar.quoteRecords.filter().quoteIdEqualTo(quoteId).findFirst();
+  }
 }

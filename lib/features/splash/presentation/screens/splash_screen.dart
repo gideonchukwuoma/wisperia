@@ -1,22 +1,25 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/constants/app_colors.dart';
-import '../../../home/presentation/screens/home_screen.dart';
+import '../../../../app/providers/user_preferences_providers.dart';
+import '../../../navigation/presentation/screens/main_shell_screen.dart';
+import '../../../onboarding/presentation/screens/onboarding_screen.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   static const routeName = 'splash';
   static const routePath = '/';
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
@@ -33,7 +36,12 @@ class _SplashScreenState extends State<SplashScreen>
         if (!mounted) {
           return;
         }
-        context.go(HomeScreen.routePath);
+        final completed = ref.read(onboardingCompletedProvider);
+        if (completed) {
+          context.go(MainShellScreen.routePath);
+          return;
+        }
+        context.go(OnboardingScreen.routePath);
       }),
     );
   }
@@ -47,7 +55,6 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.kcBackgroundLight,
       body: Center(
         child: ScaleTransition(
           scale: CurvedAnimation(parent: _controller, curve: Curves.elasticOut),

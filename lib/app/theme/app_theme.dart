@@ -6,12 +6,18 @@ import '../constants/app_colors.dart';
 abstract final class AppTheme {
   static ThemeData light() {
     final textTheme = GoogleFonts.plusJakartaSansTextTheme().copyWith(
-      displayLarge: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+      displayLarge: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w900),
       displayMedium: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
-      titleLarge: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
-      titleMedium: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
-      bodyLarge: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500),
-      bodyMedium: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w400),
+      displaySmall: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+      titleLarge: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w900),
+      titleMedium: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+      titleSmall: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+      bodyLarge: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+      bodyMedium: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+      bodySmall: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500),
+      labelLarge: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+      labelMedium: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+      labelSmall: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500),
     );
 
     return ThemeData(
@@ -33,15 +39,23 @@ abstract final class AppTheme {
           ThemeData.dark().textTheme,
         ).copyWith(
           displayLarge: GoogleFonts.plusJakartaSans(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w900,
           ),
           displayMedium: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.w700,
           ),
-          titleLarge: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
-          titleMedium: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
-          bodyLarge: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500),
-          bodyMedium: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w400),
+          displaySmall: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.w600,
+          ),
+          titleLarge: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w900),
+          titleMedium: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+          titleSmall: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+          bodyLarge: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+          bodyMedium: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+          bodySmall: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500),
+          labelLarge: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+          labelMedium: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+          labelSmall: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500),
         );
 
     return ThemeData(
