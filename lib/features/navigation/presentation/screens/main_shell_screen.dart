@@ -90,7 +90,7 @@ class _LiquidBottomBar extends StatelessWidget {
         filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: CupertinoTabBar(
           backgroundColor: AppColors.kcSurfaceDark.withValues(alpha: 0.55),
-          activeColor: AppColors.kcAccent,
+          activeColor: AppColors.kcPrimary,
           inactiveColor: AppColors.kcTextSecondaryDark,
           currentIndex: currentIndex,
           items: items,
@@ -118,7 +118,7 @@ class _FallbackBottomBar extends StatelessWidget {
       data: NavigationBarThemeData(
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? const IconThemeData(color: AppColors.kcAccent)
+              ? const IconThemeData(color: AppColors.kcPrimary)
               : null,
         ),
       ),
