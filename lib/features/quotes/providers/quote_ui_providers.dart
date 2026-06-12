@@ -68,6 +68,7 @@ class SelectedCategoryFiltersController extends Notifier<Set<String>> {
   }
 }
 
+/// Applies category filters and free-text search to the full quote list.
 final filteredDiscoverQuotesProvider = Provider<AsyncValue<List<Quote>>>((ref) {
   final quotesAsync = ref.watch(allQuotesProvider);
   final query = ref.watch(discoverSearchQueryProvider).trim().toLowerCase();
@@ -101,6 +102,8 @@ final quoteCategoriesProvider = Provider<List<String>>(
   (ref) => LocalCategories.all.map((item) => item.name).toList(growable: false),
 );
 
+/// Date-derived seed so the Discover shuffle stays stable within a day but
+/// changes daily.
 final discoverSeedProvider = Provider<int>((ref) {
   final now = DateTime.now();
   return now.year * 1000 + now.month * 100 + now.day;

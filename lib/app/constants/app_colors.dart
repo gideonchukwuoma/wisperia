@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 abstract final class AppColors {
   static const Color kcPrimary = Color(0xFF5B5CF0);
   static const Color kcSecondary = Color(0xFF8B7FFF);
-
   static const Color kcAccent = Color(0xFFFFB547);
 
   static const Color kcBackgroundLight = Color(0xFFF8FAFC);
@@ -28,4 +27,22 @@ abstract final class AppColors {
   static const Color kcFavorite = Color(0xFFFF5C7C);
 
   static const Color kcQuoteCard = Color(0xFFF4F2FF);
+
+  /// Soft accent gradient anchored at the bottom-left corner, giving quote
+  /// cards a premium tinted glow in both themes.
+  static LinearGradient cardAccentGradient({
+    required bool isDark,
+    required Color base,
+  }) {
+    final accent = isDark ? kcSecondary : kcPrimary;
+    return LinearGradient(
+      begin: Alignment.bottomLeft,
+      end: Alignment.topRight,
+      stops: const [0, 0.55],
+      colors: [
+        Color.alphaBlend(accent.withValues(alpha: isDark ? 0.24 : 0.14), base),
+        base,
+      ],
+    );
+  }
 }

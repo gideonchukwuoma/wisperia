@@ -8,6 +8,8 @@ import '../../../../app/providers/user_preferences_providers.dart';
 import '../../../../app/theme/theme_service.dart';
 import '../../../../core/widgets/platform/platform_scaffold.dart';
 
+/// Settings tab. All state lives in providers (theme, reminders, font
+/// scale); the screen only dispatches changes.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 

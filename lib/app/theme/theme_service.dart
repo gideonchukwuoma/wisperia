@@ -8,6 +8,7 @@ final themeServiceProvider = NotifierProvider<ThemeService, ThemeMode>(
   ThemeService.new,
 );
 
+/// App-wide theme mode selection, persisted to SharedPreferences.
 class ThemeService extends Notifier<ThemeMode> {
   static const _themeModeKey = 'theme_mode';
 

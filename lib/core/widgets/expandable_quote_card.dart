@@ -11,11 +11,16 @@ class ExpandableCard extends StatelessWidget {
     required this.heroTag,
     required this.card,
     this.expandedCard,
+    this.expandedFooterBuilder,
   });
 
   final Object heroTag;
   final Widget card;
   final Widget? expandedCard;
+
+  /// Builds actions shown under the expanded card. Receives the key of the
+  /// [RepaintBoundary] wrapping the expanded card so it can be shared.
+  final Widget Function(GlobalKey boundaryKey)? expandedFooterBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +29,11 @@ class ExpandableCard extends StatelessWidget {
       onTap: () {
         HapticFeedback.lightImpact();
         Navigator.of(context, rootNavigator: true).push(
-          _CardPreviewRoute(heroTag: heroTag, child: expandedCard ?? card),
+          _CardPreviewRoute(
+            heroTag: heroTag,
+            footerBuilder: expandedFooterBuilder,
+            child: expandedCard ?? card,
+          ),
         );
       },
       child: Hero(
@@ -36,22 +45,42 @@ class ExpandableCard extends StatelessWidget {
 }
 
 class _CardPreviewRoute extends PageRouteBuilder<void> {
-  _CardPreviewRoute({required Object heroTag, required Widget child})
-    : super(
-        opaque: false,
-        barrierColor: Colors.black54,
-        transitionDuration: const Duration(milliseconds: 320),
-        reverseTransitionDuration: const Duration(milliseconds: 260),
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            _CardPreviewPage(heroTag: heroTag, child: child),
-      );
+  _CardPreviewRoute({
+    required Object heroTag,
+    required Widget child,
+    Widget Function(GlobalKey boundaryKey)? footerBuilder,
+  }) : super(
+         opaque: false,
+         barrierColor: Colors.black54,
+         transitionDuration: const Duration(milliseconds: 320),
+         reverseTransitionDuration: const Duration(milliseconds: 260),
+         pageBuilder: (context, animation, secondaryAnimation) =>
+             _CardPreviewPage(
+               heroTag: heroTag,
+               footerBuilder: footerBuilder,
+               child: child,
+             ),
+       );
 }
 
-class _CardPreviewPage extends StatelessWidget {
-  const _CardPreviewPage({required this.heroTag, required this.child});
+class _CardPreviewPage extends StatefulWidget {
+  const _CardPreviewPage({
+    required this.heroTag,
+    required this.child,
+    this.footerBuilder,
+  });
 
   final Object heroTag;
   final Widget child;
+  final Widget Function(GlobalKey boundaryKey)? footerBuilder;
+
+  @override
+  State<_CardPreviewPage> createState() => _CardPreviewPageState();
+}
+
+class _CardPreviewPageState extends State<_CardPreviewPage> {
+  // Identifies the expanded card for share captures; must survive rebuilds.
+  final GlobalKey _boundaryKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -65,22 +94,37 @@ class _CardPreviewPage extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.xl),
             child: GestureDetector(
-              // Absorb taps on the card itself so they don't dismiss.
+              // Absorb taps on the card/actions so they don't dismiss.
               onTap: () {},
-              child: Hero(
-                tag: heroTag,
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: 480,
-                      maxHeight: size.height * 0.72,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: 480,
+                  maxHeight: size.height * 0.72,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Flexible(
+                      child: Hero(
+                        tag: widget.heroTag,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: RepaintBoundary(
+                            key: _boundaryKey,
+                            child: SingleChildScrollView(
+                              physics: const ClampingScrollPhysics(),
+                              child: widget.child,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                    child: SingleChildScrollView(
-                      physics: const ClampingScrollPhysics(),
-                      child: child,
-                    ),
-                  ),
+                    if (widget.footerBuilder != null) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      widget.footerBuilder!(_boundaryKey),
+                    ],
+                  ],
                 ),
               ),
             ),

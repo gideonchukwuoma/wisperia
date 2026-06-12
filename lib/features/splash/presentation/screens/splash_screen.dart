@@ -1,14 +1,14 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/constants/app_colors.dart';
-import '../../../../app/providers/user_preferences_providers.dart';
 import '../../../navigation/presentation/screens/main_shell_screen.dart';
 import '../../../onboarding/presentation/screens/onboarding_screen.dart';
+import '../../viewmodels/splash_viewmodel.dart';
 
+/// Animated brand splash. Routing is owned by [SplashViewmodel]; this widget
+/// only renders the logo animation and reacts to the resolved destination.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
@@ -30,20 +30,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       vsync: this,
       duration: const Duration(milliseconds: 1200),
     )..forward();
-
-    unawaited(
-      Future<void>.delayed(const Duration(milliseconds: 2300), () {
-        if (!mounted) {
-          return;
-        }
-        final completed = ref.read(onboardingCompletedProvider);
-        if (completed) {
-          context.go(MainShellScreen.routePath);
-          return;
-        }
-        context.go(OnboardingScreen.routePath);
-      }),
-    );
   }
 
   @override
@@ -52,8 +38,23 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     super.dispose();
   }
 
+  void _onDestinationResolved(SplashDestination destination) {
+    switch (destination) {
+      case SplashDestination.main:
+        context.go(MainShellScreen.routePath);
+      case SplashDestination.onboarding:
+        context.go(OnboardingScreen.routePath);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(splashViewmodelProvider, (previous, next) {
+      if (next != null) {
+        _onDestinationResolved(next);
+      }
+    });
+
     return Scaffold(
       body: Center(
         child: ScaleTransition(

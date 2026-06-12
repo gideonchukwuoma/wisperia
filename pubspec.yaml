@@ -20,11 +20,15 @@ dependencies:
   google_fonts: ^6.3.2
   flutter_svg: ^2.2.0
   lottie: ^3.3.2
+  dotlottie_loader: ^0.0.6
   flutter_local_notifications: ^19.5.0
   path_provider: ^2.1.5
   permission_handler: ^12.0.1
   equatable: ^2.0.7
   shared_preferences: ^2.5.3
+  logger:
+  cached_network_image: ^3.4.1
+  dio:
 
 dev_dependencies:
   flutter_test:
@@ -38,7 +42,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/data/quotes.json
+    - assets/data/
+    - assets/animations/
 
   # fonts:
   #   - family: Schyler

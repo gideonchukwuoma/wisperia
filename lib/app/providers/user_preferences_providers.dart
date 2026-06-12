@@ -11,6 +11,7 @@ const _bestStreakKey = 'best_streak_days';
 const _notificationsEnabledKey = 'notifications_enabled';
 const _fontScaleKey = 'font_scale';
 
+/// Current and best daily-visit streaks, in days.
 class StreakStats {
   const StreakStats({required this.current, required this.best});
 
@@ -21,6 +22,7 @@ class StreakStats {
 final onboardingCompletedProvider =
     NotifierProvider<OnboardingController, bool>(OnboardingController.new);
 
+/// Whether the user has finished the onboarding flow (persisted).
 class OnboardingController extends Notifier<bool> {
   @override
   bool build() {
@@ -43,6 +45,7 @@ final favoriteQuoteIdsProvider =
       FavoriteQuotesController.new,
     );
 
+/// Set of favorited quote ids, persisted as a string list.
 class FavoriteQuotesController extends Notifier<Set<int>> {
   @override
   Set<int> build() {
@@ -73,6 +76,7 @@ class FavoriteQuotesController extends Notifier<Set<int>> {
   }
 }
 
+/// Resolves favorited ids to full [Quote] entities, sorted by id.
 final favoriteQuotesProvider = FutureProvider<List<Quote>>((ref) async {
   final ids = ref.watch(favoriteQuoteIdsProvider);
   final repository = ref.read(quoteRepositoryProvider);

@@ -8,12 +8,15 @@ part of 'daily_quote_viewmodel.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// Loads today's quote; [refresh] re-resolves it for the current date.
 
 @ProviderFor(DailyQuoteViewmodel)
 const dailyQuoteViewmodelProvider = DailyQuoteViewmodelProvider._();
 
+/// Loads today's quote; [refresh] re-resolves it for the current date.
 final class DailyQuoteViewmodelProvider
     extends $AsyncNotifierProvider<DailyQuoteViewmodel, Quote> {
+  /// Loads today's quote; [refresh] re-resolves it for the current date.
   const DailyQuoteViewmodelProvider._()
     : super(
         from: null,
@@ -35,6 +38,8 @@ final class DailyQuoteViewmodelProvider
 
 String _$dailyQuoteViewmodelHash() =>
     r'e484ae7b4d38a281e6b6fa448586790f177a4bc0';
+
+/// Loads today's quote; [refresh] re-resolves it for the current date.
 
 abstract class _$DailyQuoteViewmodel extends $AsyncNotifier<Quote> {
   FutureOr<Quote> build();

@@ -8,8 +8,13 @@ import '../../../../app/constants/app_colors.dart';
 import '../../../../app/constants/app_spacing.dart';
 import '../../../../app/providers/user_preferences_providers.dart';
 import '../../../../core/widgets/expandable_quote_card.dart';
+import '../../../../core/widgets/quote_card_actions.dart';
+import '../../../../core/widgets/typewriter_text.dart';
 import '../../../quotes/domain/entities/quote.dart';
+import '../../viewmodels/favorites_viewmodel.dart';
 
+/// Favorites tab: a swipeable card stack over share/remove actions. Stack
+/// ordering and actions live in [FavoritesViewmodel].
 class FavoritesScreen extends ConsumerStatefulWidget {
   const FavoritesScreen({super.key});
 
@@ -21,54 +26,98 @@ class FavoritesScreen extends ConsumerStatefulWidget {
 }
 
 class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
-  final List<Quote> _stack = <Quote>[];
-  double _dragDx = 0;
+  // Identifies the share card render boundary; must survive rebuilds, which
+  // is why the screen stays stateful.
+  final GlobalKey _shareBoundaryKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
     final favoritesAsync = ref.watch(favoriteQuotesProvider);
+    final state = ref.watch(favoritesViewmodelProvider);
+    final viewmodel = ref.read(favoritesViewmodelProvider.notifier);
 
     return favoritesAsync.when(
-      data: (quotes) {
-        if (_stack.length != quotes.length ||
-            _stack.any((item) => !quotes.contains(item))) {
-          _stack
-            ..clear()
-            ..addAll(quotes);
-        }
-
-        if (_stack.isEmpty) {
+      data: (_) {
+        if (state.stack.isEmpty) {
           return const Center(
             child: Text('No favorite quotes yet. Tap heart on quotes to save.'),
           );
         }
 
-        return Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: GestureDetector(
-            onPanUpdate: (details) =>
-                setState(() => _dragDx += details.delta.dx),
-            onPanEnd: (_) {
-              if (_dragDx.abs() > 120) {
-                HapticFeedback.mediumImpact();
-                final moved = _stack.removeAt(0);
-                if (_dragDx > 0) {
-                  _stack.add(moved);
-                } else {
-                  _stack.insert(min(2, _stack.length), moved);
-                }
-              }
-              setState(() => _dragDx = 0);
-            },
-            child: Stack(
-              children: [
-                for (int i = min(_stack.length, 5) - 1; i >= 0; i--)
-                  _FavoriteCard(
-                    quote: _stack[i],
-                    depth: i,
-                    dragDx: i == 0 ? _dragDx : 0,
-                  ),
-              ],
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xl,
+              vertical: AppSpacing.lg,
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Favorites',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    SizedBox(
+                      height: constraints.maxHeight * 0.52,
+                      child: GestureDetector(
+                        onPanUpdate: (details) =>
+                            viewmodel.onDragUpdate(details.delta.dx),
+                        onPanEnd: (_) {
+                          if (viewmodel.onDragEnd()) {
+                            HapticFeedback.mediumImpact();
+                          }
+                        },
+                        child: Stack(
+                          children: [
+                            for (
+                              int i = min(state.stack.length, 5) - 1;
+                              i >= 0;
+                              i--
+                            )
+                              _FavoriteCard(
+                                quote: state.stack[i],
+                                depth: i,
+                                dragDx: i == 0 ? state.dragDx : 0,
+                                boundaryKey: i == 0 ? _shareBoundaryKey : null,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    const _SwipeHint(),
+                    const Spacer(),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.tonalIcon(
+                            onPressed: () {
+                              HapticFeedback.lightImpact();
+                              viewmodel.shareTop(_shareBoundaryKey);
+                            },
+                            icon: const Icon(Icons.ios_share_outlined),
+                            label: const Text('Share Card'),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        IconButton.filledTonal(
+                          onPressed: () {
+                            HapticFeedback.mediumImpact();
+                            viewmodel.removeTop();
+                          },
+                          icon: const Icon(Icons.favorite),
+                          color: AppColors.kcFavorite,
+                          tooltip: 'Remove from favorites',
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                  ],
+                );
+              },
             ),
           ),
         );
@@ -80,21 +129,77 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   }
 }
 
+/// Fades the swipe hint in/out with the same transition as the home
+/// greeting title; hides after 3 seconds via [SwipeHintVisible].
+class _SwipeHint extends ConsumerWidget {
+  const _SwipeHint();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final visible = ref.watch(swipeHintVisibleProvider);
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 500),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) {
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, -0.6),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        );
+      },
+      layoutBuilder: (currentChild, previousChildren) => Stack(
+        alignment: Alignment.center,
+        children: [...previousChildren, ?currentChild],
+      ),
+      child: visible
+          ? Text(
+              'Swipe left or right to rotate the stack',
+              key: const ValueKey('swipe-hint'),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          : const SizedBox.shrink(key: ValueKey('swipe-hint-hidden')),
+    );
+  }
+}
+
 class _FavoriteCard extends StatelessWidget {
   const _FavoriteCard({
     required this.quote,
     required this.depth,
     required this.dragDx,
+    this.boundaryKey,
   });
 
   final Quote quote;
   final int depth;
   final double dragDx;
 
+  /// Set on the top card only, so sharing captures the visible quote.
+  final GlobalKey? boundaryKey;
+
   @override
   Widget build(BuildContext context) {
-    final offsetY = depth * 16.0;
+    final offsetY = depth * 14.0;
     final scale = 1 - (depth * 0.04);
+
+    Widget card = ExpandableCard(
+      heroTag: 'favorite-quote-${quote.id}',
+      card: _FavoriteCardBody(quote: quote),
+      expandedCard: _FavoriteCardBody(quote: quote, expanded: true),
+      expandedFooterBuilder: (expandedBoundaryKey) =>
+          QuoteCardActions(quote: quote, boundaryKey: expandedBoundaryKey),
+    );
+    if (boundaryKey != null) {
+      card = RepaintBoundary(key: boundaryKey, child: card);
+    }
 
     return AnimatedPositioned(
       duration: const Duration(milliseconds: 280),
@@ -103,39 +208,54 @@ class _FavoriteCard extends StatelessWidget {
       right: 0 - (depth == 0 ? dragDx : 0),
       top: offsetY,
       bottom: 0,
-      child: Transform.scale(
-        scale: scale,
-        child: ExpandableCard(
-          heroTag: 'favorite-quote-${quote.id}',
-          card: _FavoriteCardBody(quote: quote),
-          expandedCard: _FavoriteCardBody(quote: quote, expanded: true),
-        ),
-      ),
+      child: Transform.scale(scale: scale, child: card),
     );
   }
 }
 
-class _FavoriteCardBody extends ConsumerWidget {
+class _FavoriteCardBody extends StatelessWidget {
   const _FavoriteCardBody({required this.quote, this.expanded = false});
 
   final Quote quote;
   final bool expanded;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? AppColors.kcSecondary : AppColors.kcPrimary;
+    final baseColors = isDark
+        ? const [Color(0xFF1E293B), Color(0xFF2D2A55)]
+        : const [Color(0xFFF7F2FF), Color(0xFFEFE7FF)];
+    final quoteStyle = Theme.of(
+      context,
+    ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700);
+    final authorText = Text(
+      quote.author,
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+        color: isDark
+            ? AppColors.kcTextSecondaryDark
+            : AppColors.kcTextSecondaryLight,
+      ),
+    );
+    final categoryChip = Chip(label: Text(quote.category));
 
     return Container(
       width: expanded ? double.infinity : null,
       padding: const EdgeInsets.all(AppSpacing.xl),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
+        // Accent-blended first stop gives the bottom-left a premium tinted
+        // glow consistent with the other quote cards.
         gradient: LinearGradient(
-          colors: isDark
-              ? const [Color(0xFF1E293B), Color(0xFF2D2A55)]
-              : const [Color(0xFFF7F2FF), Color(0xFFEFE7FF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(
+              accent.withValues(alpha: isDark ? 0.24 : 0.14),
+              baseColors[0],
+            ),
+            baseColors[1],
+          ],
+          begin: Alignment.bottomLeft,
+          end: Alignment.topRight,
         ),
         border: isDark ? Border.all(color: AppColors.kcBorderDark) : null,
         boxShadow: const [
@@ -150,47 +270,22 @@ class _FavoriteCardBody extends ConsumerWidget {
         mainAxisSize: expanded ? MainAxisSize.min : MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Chip(label: Text(quote.category)),
-              const Spacer(),
-              IconButton(
-                onPressed: () {
-                  HapticFeedback.mediumImpact();
-                  ref.read(favoriteQuoteIdsProvider.notifier).toggle(quote.id);
-                },
-                icon: const Icon(Icons.favorite),
-                color: AppColors.kcFavorite,
-                tooltip: 'Remove from favorites',
-              ),
-            ],
-          ),
+          if (expanded) EaseIn(child: categoryChip) else categoryChip,
           if (expanded)
             const SizedBox(height: AppSpacing.xl)
           else
             const Spacer(),
-          Text(
-            quote.text,
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            quote.author,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: isDark
-                  ? AppColors.kcTextSecondaryDark
-                  : AppColors.kcTextSecondaryLight,
-            ),
-          ),
-          if (!expanded) ...[
-            const SizedBox(height: AppSpacing.md),
+          if (expanded)
+            TypewriterText(quote.text, style: quoteStyle)
+          else
             Text(
-              'Swipe left or right to rotate stack',
-              style: Theme.of(context).textTheme.bodySmall,
+              quote.text,
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+              style: quoteStyle,
             ),
-          ],
+          const SizedBox(height: AppSpacing.lg),
+          if (expanded) EaseIn(child: authorText) else authorText,
         ],
       ),
     );

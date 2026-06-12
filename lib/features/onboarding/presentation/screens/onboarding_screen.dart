@@ -1,16 +1,22 @@
-import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wisperia/core/utils/extensions.dart';
 
+import '../../../../app/constants/app_anims.dart';
 import '../../../../app/constants/app_colors.dart';
 import '../../../../app/constants/app_spacing.dart';
-import '../../../../app/providers/user_preferences_providers.dart';
+import '../../../../core/widgets/app_dot_lottie.dart';
 import '../../../navigation/presentation/screens/main_shell_screen.dart';
+import '../../viewmodels/onboarding_viewmodel.dart';
 
+/// Stacked-card onboarding slides. All cycling/swipe behavior lives in
+/// [OnboardingViewmodel]; this widget renders the stack and drives the
+/// progress animation.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -23,19 +29,16 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     with SingleTickerProviderStateMixin {
-  static const _slideDuration = Duration(seconds: 5);
-
-  final _pageController = PageController();
   late final AnimationController _progressController;
-  Timer? _autoAdvanceTimer;
-  int _currentPage = 0;
 
+  // Presentation-only slide content; the viewmodel works with indices.
   static const _slides = <_OnboardingSlideData>[
     _OnboardingSlideData(
       title: 'Build Better Days',
       description: 'Daily quotes curated for focus, discipline, and growth.',
       icon: CupertinoIcons.sparkles,
       gradient: [Color(0xFFEEF2FF), Color(0xFFDDE7FF)],
+      animation: _SlideAnimation.meditation,
     ),
     _OnboardingSlideData(
       title: 'Save What Moves You',
@@ -43,12 +46,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           'Favorite quotes instantly and revisit them anytime offline.',
       icon: CupertinoIcons.heart_circle_fill,
       gradient: [Color(0xFFFFF1E4), Color(0xFFFFE2C4)],
+      animation: _SlideAnimation.savedQuotes,
     ),
     _OnboardingSlideData(
       title: 'Share Beautiful Cards',
       description: 'Turn quotes into shareable visuals for social platforms.',
       icon: CupertinoIcons.photo_fill_on_rectangle_fill,
       gradient: [Color(0xFFE6FBF2), Color(0xFFCFF6E5)],
+      animation: _SlideAnimation.share,
     ),
   ];
 
@@ -57,56 +62,42 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     super.initState();
     _progressController = AnimationController(
       vsync: this,
-      duration: _slideDuration,
-    );
-    _startSlide(0);
+      duration: OnboardingViewmodel.slideDuration,
+    )..forward();
   }
 
   @override
   void dispose() {
-    _autoAdvanceTimer?.cancel();
     _progressController.dispose();
-    _pageController.dispose();
     super.dispose();
   }
 
-  // Single entry point for all slide changes — resets progress and timer.
-  void _startSlide(int page) {
-    _autoAdvanceTimer?.cancel();
-    _progressController.stop();
-    _progressController.reset();
-    _progressController.forward();
-    _autoAdvanceTimer = Timer(_slideDuration, _onTimerFired);
-  }
-
-  void _onTimerFired() {
-    if (!mounted) return;
-    final next = (_currentPage + 1) % _slides.length;
-    _navigateToPage(next);
-  }
-
-  void _navigateToPage(int page) {
-    if (!mounted) return;
-    setState(() => _currentPage = page);
-    _pageController.animateToPage(
-      page,
-      duration: const Duration(milliseconds: 480),
-      curve: Curves.easeInOutCubic,
-    );
-    _startSlide(page);
+  void _restartProgress() {
+    _progressController
+      ..stop()
+      ..reset()
+      ..forward();
   }
 
   Future<void> _completeOnboarding() async {
     HapticFeedback.mediumImpact();
-    _autoAdvanceTimer?.cancel();
-    await ref.read(onboardingCompletedProvider.notifier).complete();
+    await ref.read(onboardingViewmodelProvider.notifier).complete();
     if (!mounted) return;
     context.go(MainShellScreen.routePath);
   }
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final state = ref.watch(onboardingViewmodelProvider);
+    final viewmodel = ref.read(onboardingViewmodelProvider.notifier);
+
+    // Restart the progress bar whenever a new slide becomes current.
+    ref.listen(
+      onboardingViewmodelProvider.select((value) => value.slideEpoch),
+      (previous, next) => _restartProgress(),
+    );
+
+    viewmodel.attachViewportWidth(MediaQuery.sizeOf(context).width);
 
     return Scaffold(
       body: SafeArea(
@@ -115,61 +106,49 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           child: Column(
             children: [
               Expanded(
-                child: PageView.builder(
-                  controller: _pageController,
-                  onPageChanged: (index) {
-                    // Only handle manual swipes — programmatic changes already
-                    // update _currentPage before the animation starts.
-                    if (index != _currentPage) {
-                      setState(() => _currentPage = index);
-                      _startSlide(index);
+                child: GestureDetector(
+                  onPanUpdate: (details) =>
+                      viewmodel.onDragUpdate(details.delta.dx),
+                  onPanEnd: (_) {
+                    if (viewmodel.onDragEnd()) {
+                      HapticFeedback.mediumImpact();
                     }
                   },
-                  itemCount: _slides.length,
-                  itemBuilder: (context, index) {
-                    final slide = _slides[index];
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: AppSpacing.xl),
-                        _AnimatedSlideIcon(slide: slide),
-                        const SizedBox(height: AppSpacing.xxl),
-                        Text(slide.title, style: textTheme.headlineSmall),
-                        const SizedBox(height: AppSpacing.md),
-                        Text(
-                          slide.description,
-                          style: textTheme.bodyLarge?.copyWith(
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                ? AppColors.kcTextSecondaryDark
-                                : AppColors.kcTextSecondaryLight,
-                          ),
+                  child: Stack(
+                    children: [
+                      for (int i = state.order.length - 1; i >= 0; i--)
+                        _StackedSlideCard(
+                          key: ValueKey(state.order[i]),
+                          slide: _slides[state.order[i]],
+                          depth: i,
+                          dragDx: i == 0 ? state.dragDx : 0,
+                          isDismissing: i == 0 && state.isDismissing,
                         ),
-                        const Spacer(),
-                      ],
-                    );
-                  },
+                    ],
+                  ),
                 ),
               ),
-              // Progress bars live OUTSIDE the PageView so there is exactly
-              // one set of bars driven by a single AnimationController.
+              const SizedBox(height: AppSpacing.xl),
               _ProgressBars(
-                currentPage: _currentPage,
+                currentPage: state.currentPage,
                 totalPages: _slides.length,
                 progressAnimation: _progressController,
               ),
               const SizedBox(height: AppSpacing.xl),
               // CTA only visible on the final slide.
               AnimatedOpacity(
-                opacity: _currentPage == _slides.length - 1 ? 1.0 : 0.0,
+                opacity: state.isLastSlide ? 1.0 : 0.0,
                 duration: const Duration(milliseconds: 300),
                 child: SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    onPressed: _currentPage == _slides.length - 1
-                        ? _completeOnboarding
-                        : null,
-                    child: const Text('Get Started'),
+                    onPressed: state.isLastSlide ? _completeOnboarding : null,
+                    child: Text(
+                      'Get Started',
+                      style: context.theme.textTheme.labelLarge?.copyWith(
+                        color: AppColors.kcSurfaceLight,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -182,6 +161,102 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   }
 }
 
+class _StackedSlideCard extends StatelessWidget {
+  const _StackedSlideCard({
+    super.key,
+    required this.slide,
+    required this.depth,
+    required this.dragDx,
+    required this.isDismissing,
+  });
+
+  final _OnboardingSlideData slide;
+  final int depth;
+  final double dragDx;
+  final bool isDismissing;
+
+  // Top card fades out while dismissing/dragging; back cards sit slightly
+  // dimmed so promotion to the top reads as a subtle fade-in.
+  double get _opacity {
+    if (depth == 0) {
+      if (isDismissing) return 0.0;
+      return (1 - (dragDx.abs() / 600)).clamp(0.55, 1.0);
+    }
+    return depth == 1 ? 0.85 : 0.7;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedPositioned(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      left: depth == 0 ? dragDx : 0,
+      right: depth == 0 ? -dragDx : 0,
+      top: depth * 14.0,
+      bottom: 0,
+      child: AnimatedOpacity(
+        opacity: _opacity,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOut,
+        child: Transform.scale(
+          scale: 1 - (depth * 0.04),
+          child: _SlideCardBody(slide: slide),
+        ),
+      ),
+    );
+  }
+}
+
+class _SlideCardBody extends StatelessWidget {
+  const _SlideCardBody({required this.slide});
+
+  final _OnboardingSlideData slide;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(
+          color: isDark ? AppColors.kcBorderDark : AppColors.kcBorderLight,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1A0F172A),
+            blurRadius: 20,
+            offset: Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: _AnimatedSlideIcon(slide: slide)),
+          const SizedBox(height: AppSpacing.xxl),
+          Text(slide.title, style: textTheme.headlineSmall),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            slide.description,
+            style: textTheme.bodyLarge?.copyWith(
+              color: isDark
+                  ? AppColors.kcTextSecondaryDark
+                  : AppColors.kcTextSecondaryLight,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Gradient animation panel with a gentle floating motion. Shows the
+/// slide's Lottie animation, falling back to the original icon if the
+/// asset fails to load.
 class _AnimatedSlideIcon extends StatefulWidget {
   const _AnimatedSlideIcon({required this.slide});
 
@@ -210,8 +285,55 @@ class _AnimatedSlideIconState extends State<_AnimatedSlideIcon>
     super.dispose();
   }
 
+  /// Original icon visual, kept as the fallback when Lottie fails.
+  Widget get _iconFallback => Center(
+    child: Icon(widget.slide.icon, size: 96, color: AppColors.kcPrimary),
+  );
+
+  Widget _buildAnimation() {
+    switch (widget.slide.animation) {
+      case _SlideAnimation.meditation:
+        return AppDotLottie(
+          asset: AppAnims.meditation,
+          fallback: _iconFallback,
+        );
+      case _SlideAnimation.savedQuotes:
+        // Bookmark overlapping a heart that leans toward the north-east.
+        // The lean is applied via [animationBuilder] so the fallback icon
+        // stays upright if the animation fails to load.
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            Transform.translate(
+              offset: const Offset(26, 22),
+              child: AppDotLottie(
+                asset: AppAnims.heart,
+                width: 150,
+                height: 150,
+                fallback: _iconFallback,
+                animationBuilder: (animation) =>
+                    Transform.rotate(angle: -0.4, child: animation),
+              ),
+            ),
+            Transform.translate(
+              offset: const Offset(-28, -26),
+              child: const AppDotLottie(
+                asset: AppAnims.bookmark,
+                width: 130,
+                height: 130,
+              ),
+            ),
+          ],
+        );
+      case _SlideAnimation.share:
+        return AppDotLottie(asset: AppAnims.share, fallback: _iconFallback);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final fadeColor = widget.slide.gradient.last;
+
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
@@ -222,14 +344,46 @@ class _AnimatedSlideIconState extends State<_AnimatedSlideIcon>
         );
       },
       child: Container(
-        height: 280,
         width: double.infinity,
+        height: double.infinity,
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           gradient: LinearGradient(colors: widget.slide.gradient),
           borderRadius: BorderRadius.circular(28),
         ),
-        child: Center(
-          child: Icon(widget.slide.icon, size: 96, color: AppColors.kcPrimary),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Center(child: _buildAnimation()),
+            ),
+            // Blurred gradient at the bottom so the animation appears to
+            // fade into the panel background.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 72,
+              child: ClipRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          fadeColor.withValues(alpha: 0),
+                          fadeColor.withValues(alpha: 0.85),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -295,16 +449,21 @@ class _ProgressBars extends StatelessWidget {
   }
 }
 
+/// Which Lottie animation a slide displays.
+enum _SlideAnimation { meditation, savedQuotes, share }
+
 class _OnboardingSlideData {
   const _OnboardingSlideData({
     required this.title,
     required this.description,
     required this.icon,
     required this.gradient,
+    required this.animation,
   });
 
   final String title;
   final String description;
   final IconData icon;
   final List<Color> gradient;
+  final _SlideAnimation animation;
 }

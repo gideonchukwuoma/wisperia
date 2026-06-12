@@ -8,6 +8,7 @@ import '../../features/navigation/presentation/screens/main_shell_screen.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../../features/splash/presentation/screens/splash_screen.dart';
+import 'app_route_observer.dart';
 
 part 'app_router.g.dart';
 
@@ -15,6 +16,7 @@ part 'app_router.g.dart';
 GoRouter appRouter(Ref ref) {
   return GoRouter(
     initialLocation: SplashScreen.routePath,
+    observers: [AppRouteObserver()],
     routes: [
       GoRoute(
         path: SplashScreen.routePath,

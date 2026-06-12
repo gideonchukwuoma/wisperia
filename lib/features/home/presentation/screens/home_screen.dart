@@ -1,19 +1,23 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wisperia/core/widgets/wisperia_loading_indicator.dart';
 
 import '../../../../app/constants/app_colors.dart';
 import '../../../../app/constants/app_radius.dart';
 import '../../../../app/constants/app_spacing.dart';
 import '../../../../app/providers/user_preferences_providers.dart';
+import '../../../../core/utils/date_helpers.dart';
 import '../../../../core/widgets/expandable_quote_card.dart';
+import '../../../../core/widgets/quote_card_actions.dart';
+import '../../../../core/widgets/typewriter_text.dart';
 import '../../../../features/quotes/domain/entities/quote.dart';
 import '../../../../features/quotes/providers/quote_ui_providers.dart';
-import '../../../../features/quotes/services/quote_image_generator.dart';
 import '../../viewmodels/daily_quote_viewmodel.dart';
+import '../../viewmodels/home_viewmodel.dart';
 
+/// Daily quote home tab. Quote loading, greeting timing, and share
+/// orchestration live in viewmodels; this widget is purely declarative.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -25,8 +29,9 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  // Identifies the share card render boundary; must survive rebuilds, which
+  // is why the screen stays stateful.
   final GlobalKey _shareBoundaryKey = GlobalKey();
-  final QuoteImageGenerator _imageGenerator = const QuoteImageGenerator();
 
   @override
   Widget build(BuildContext context) {
@@ -46,16 +51,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             streakStats: streakStats,
             calendarQuote: calendarQuote,
             shareBoundaryKey: _shareBoundaryKey,
-            onShare: () {
-              HapticFeedback.lightImpact();
-              return _imageGenerator.shareCardFromBoundary(
-                boundaryKey: _shareBoundaryKey,
-                quoteText: quote.text,
-                author: quote.author,
-              );
-            },
           ),
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: WisperiaLoadingIndicator()),
           error: (error, stackTrace) {
             return Center(
               child: Text(
@@ -77,7 +74,6 @@ class _QuoteContent extends ConsumerWidget {
     required this.streakStats,
     required this.calendarQuote,
     required this.shareBoundaryKey,
-    required this.onShare,
   });
 
   final Quote quote;
@@ -85,12 +81,10 @@ class _QuoteContent extends ConsumerWidget {
   final StreakStats streakStats;
   final AsyncValue<Quote> calendarQuote;
   final GlobalKey shareBoundaryKey;
-  final Future<void> Function() onShare;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = DateTime.now();
-    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final borderColor = isDark
         ? AppColors.kcBorderDark
@@ -131,23 +125,13 @@ class _QuoteContent extends ConsumerWidget {
               heroTag: 'today-quote-${quote.id}',
               card: _TodayQuoteCard(quote: quote),
               expandedCard: _TodayQuoteCard(quote: quote, expanded: true),
+              expandedFooterBuilder: (boundaryKey) =>
+                  QuoteCardActions(quote: quote, boundaryKey: boundaryKey),
             ),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.tonalIcon(
-                onPressed: onShare,
-                icon: const Icon(Icons.ios_share_outlined),
-                label: const Text('Share Card'),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            _FavoriteButton(quoteId: quote.id),
-          ],
-        ),
+        QuoteCardActions(quote: quote, boundaryKey: shareBoundaryKey),
         const SizedBox(height: AppSpacing.xl),
         Text(
           'Daily Quote Calendar',
@@ -158,11 +142,12 @@ class _QuoteContent extends ConsumerWidget {
           height: 56,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: daysInMonth,
+            itemCount: daysInMonth(now),
             separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
             itemBuilder: (context, index) {
               final day = index + 1;
               final date = DateTime(now.year, now.month, day);
+              final isFutureDay = day > now.day;
               final selected =
                   selectedDate.year == date.year &&
                   selectedDate.month == date.month &&
@@ -170,29 +155,39 @@ class _QuoteContent extends ConsumerWidget {
 
               return ChoiceChip(
                 selected: selected,
-                label: Text('${_monthName(date.month)} $day'),
-                onSelected: (_) {
-                  HapticFeedback.selectionClick();
-                  ref.read(selectedCalendarDateProvider.notifier).setDate(date);
-                },
+                label: Text('${monthAbbreviation(date.month)} $day'),
+                onSelected: isFutureDay
+                    ? null
+                    : (_) {
+                        HapticFeedback.selectionClick();
+                        ref
+                            .read(selectedCalendarDateProvider.notifier)
+                            .setDate(date);
+                      },
               );
             },
           ),
         ),
         const SizedBox(height: AppSpacing.md),
         calendarQuote.when(
-          data: (item) => ExpandableCard(
-            heroTag: 'calendar-quote-${item.id}-${selectedDate.day}',
-            card: _CalendarQuoteCard(
-              quote: item,
-              selectedDate: selectedDate,
-              borderColor: borderColor,
-            ),
-            expandedCard: _CalendarQuoteCard(
-              quote: item,
-              selectedDate: selectedDate,
-              borderColor: borderColor,
-              expanded: true,
+          data: (item) => QuoteCardWithActions(
+            quote: item,
+            compact: true,
+            card: ExpandableCard(
+              heroTag: 'calendar-quote-${item.id}-${selectedDate.day}',
+              card: _CalendarQuoteCard(
+                quote: item,
+                selectedDate: selectedDate,
+                borderColor: borderColor,
+              ),
+              expandedCard: _CalendarQuoteCard(
+                quote: item,
+                selectedDate: selectedDate,
+                borderColor: borderColor,
+                expanded: true,
+              ),
+              expandedFooterBuilder: (boundaryKey) =>
+                  QuoteCardActions(quote: item, boundaryKey: boundaryKey),
             ),
           ),
           loading: () => const LinearProgressIndicator(),
@@ -203,43 +198,13 @@ class _QuoteContent extends ConsumerWidget {
   }
 }
 
-class _GreetingTitle extends StatefulWidget {
+class _GreetingTitle extends ConsumerWidget {
   const _GreetingTitle();
 
   @override
-  State<_GreetingTitle> createState() => _GreetingTitleState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final title = ref.watch(greetingTitleProvider);
 
-class _GreetingTitleState extends State<_GreetingTitle> {
-  bool _showGreeting = true;
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer(const Duration(seconds: 3), () {
-      if (mounted) {
-        setState(() => _showGreeting = false);
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  String get _greeting {
-    final hour = DateTime.now().hour;
-    if (hour >= 5 && hour < 12) return 'Good Morning 🌞';
-    if (hour >= 12 && hour < 17) return 'Good Afternoon 🌤️';
-    if (hour >= 17 && hour < 21) return 'Good Evening 🌝';
-    return 'Good Night 🌙';
-  }
-
-  @override
-  Widget build(BuildContext context) {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 500),
       switchInCurve: Curves.easeOutCubic,
@@ -263,8 +228,8 @@ class _GreetingTitleState extends State<_GreetingTitle> {
         children: [...previousChildren, ?currentChild],
       ),
       child: Text(
-        _showGreeting ? _greeting : 'Today\'s Quote',
-        key: ValueKey(_showGreeting),
+        title,
+        key: ValueKey(title),
         style: Theme.of(context).textTheme.titleLarge,
       ),
     );
@@ -280,12 +245,16 @@ class _TodayQuoteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final quoteStyle = Theme.of(context).textTheme.headlineSmall;
 
     return Container(
       width: expanded ? double.infinity : null,
       padding: const EdgeInsets.all(AppSpacing.xl),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.kcSurfaceDark : AppColors.kcQuoteCard,
+        gradient: AppColors.cardAccentGradient(
+          isDark: isDark,
+          base: isDark ? AppColors.kcSurfaceDark : AppColors.kcQuoteCard,
+        ),
         borderRadius: BorderRadius.circular(AppRadius.xl),
         border: isDark ? Border.all(color: AppColors.kcBorderDark) : null,
       ),
@@ -293,27 +262,46 @@ class _TodayQuoteCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '"${quote.text}"',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
+          if (expanded)
+            TypewriterText('"${quote.text}"', style: quoteStyle)
+          else
+            Text('"${quote.text}"', style: quoteStyle),
           const SizedBox(height: AppSpacing.xl),
-          Text(
-            '- ${quote.author}',
-            style: Theme.of(context).textTheme.bodyLarge,
+          _MaybeEaseIn(
+            enabled: expanded,
+            child: Text(
+              '- ${quote.author}',
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            quote.category,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: isDark
-                  ? AppColors.kcTextSecondaryDark
-                  : AppColors.kcTextSecondaryLight,
+          _MaybeEaseIn(
+            enabled: expanded,
+            child: Text(
+              quote.category,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: isDark
+                    ? AppColors.kcTextSecondaryDark
+                    : AppColors.kcTextSecondaryLight,
+              ),
             ),
           ),
         ],
       ),
     );
+  }
+}
+
+/// Eases [child] in when [enabled]; renders it directly otherwise.
+class _MaybeEaseIn extends StatelessWidget {
+  const _MaybeEaseIn({required this.enabled, required this.child});
+
+  final bool enabled;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return enabled ? EaseIn(child: child) : child;
   }
 }
 
@@ -332,28 +320,43 @@ class _CalendarQuoteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final quoteStyle = Theme.of(context).textTheme.bodyLarge;
+
     return Container(
       width: expanded ? double.infinity : null,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: borderColor),
-        color: Theme.of(context).colorScheme.surface,
+        gradient: AppColors.cardAccentGradient(
+          isDark: isDark,
+          base: Theme.of(context).colorScheme.surface,
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '${_monthName(selectedDate.month)} ${selectedDate.day} Quote',
-            style: Theme.of(context).textTheme.titleMedium,
+          _MaybeEaseIn(
+            enabled: expanded,
+            child: Text(
+              '${monthAbbreviation(selectedDate.month)} ${selectedDate.day} Quote',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Text(quote.text, style: Theme.of(context).textTheme.bodyLarge),
+          if (expanded)
+            TypewriterText(quote.text, style: quoteStyle)
+          else
+            Text(quote.text, style: quoteStyle),
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            '- ${quote.author}',
-            style: Theme.of(context).textTheme.bodyMedium,
+          _MaybeEaseIn(
+            enabled: expanded,
+            child: Text(
+              '- ${quote.author}',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
           ),
         ],
       ),
@@ -419,34 +422,13 @@ class _StreakTile extends StatelessWidget {
   }
 }
 
-class _FavoriteButton extends ConsumerWidget {
-  const _FavoriteButton({required this.quoteId});
-
-  final int quoteId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final favoriteIds = ref.watch(favoriteQuoteIdsProvider);
-    final isFavorite = favoriteIds.contains(quoteId);
-
-    return IconButton.filledTonal(
-      onPressed: () {
-        HapticFeedback.mediumImpact();
-        ref.read(favoriteQuoteIdsProvider.notifier).toggle(quoteId);
-      },
-      icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_outline),
-      color: isFavorite ? AppColors.kcFavorite : null,
-      tooltip: isFavorite ? 'Remove favorite' : 'Add favorite',
-    );
-  }
-}
-
 class _YesterdayQuoteSheet extends ConsumerWidget {
   const _YesterdayQuoteSheet();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final quoteAsync = ref.watch(yesterdayQuoteProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xl),
@@ -457,9 +439,37 @@ class _YesterdayQuoteSheet extends ConsumerWidget {
           children: [
             Text('Yesterday', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: AppSpacing.lg),
-            Text(quote.text, style: Theme.of(context).textTheme.bodyLarge),
-            const SizedBox(height: AppSpacing.md),
-            Text('- ${quote.author}'),
+            QuoteCardWithActions(
+              quote: quote,
+              card: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                decoration: BoxDecoration(
+                  gradient: AppColors.cardAccentGradient(
+                    isDark: isDark,
+                    base: isDark
+                        ? AppColors.kcSurfaceDark
+                        : AppColors.kcQuoteCard,
+                  ),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: isDark
+                      ? Border.all(color: AppColors.kcBorderDark)
+                      : null,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      quote.text,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text('- ${quote.author}'),
+                  ],
+                ),
+              ),
+            ),
             const SizedBox(height: AppSpacing.md),
           ],
         ),
@@ -471,22 +481,4 @@ class _YesterdayQuoteSheet extends ConsumerWidget {
       ),
     );
   }
-}
-
-String _monthName(int month) {
-  const names = <String>[
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  return names[month - 1];
 }

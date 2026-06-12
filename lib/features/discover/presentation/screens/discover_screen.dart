@@ -7,9 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/constants/app_colors.dart';
 import '../../../../app/constants/app_spacing.dart';
 import '../../../../core/widgets/expandable_quote_card.dart';
+import '../../../../core/widgets/quote_card_actions.dart';
+import '../../../../core/widgets/typewriter_text.dart';
 import '../../../quotes/domain/entities/quote.dart';
 import '../../../quotes/providers/quote_ui_providers.dart';
 
+/// Browse/search tab. All filtering and shuffling logic lives in
+/// quote_ui_providers; the screen only renders provider state.
 class DiscoverScreen extends ConsumerWidget {
   const DiscoverScreen({super.key});
 
@@ -54,29 +58,34 @@ class DiscoverScreen extends ConsumerWidget {
             ),
           ),
         ),
-        SliverToBoxAdapter(
-          child: SizedBox(
-            height: 56,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              scrollDirection: Axis.horizontal,
-              itemBuilder: (context, index) {
-                final category = categories[index];
-                final selected = selectedCategories.contains(category);
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: _CategoryChipsHeaderDelegate(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            child: SizedBox(
+              height: _CategoryChipsHeaderDelegate.chipRowHeight,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                scrollDirection: Axis.horizontal,
+                itemBuilder: (context, index) {
+                  final category = categories[index];
+                  final selected = selectedCategories.contains(category);
 
-                return FilterChip(
-                  selected: selected,
-                  label: Text(category),
-                  onSelected: (enabled) {
-                    HapticFeedback.selectionClick();
-                    ref
-                        .read(selectedCategoryFiltersProvider.notifier)
-                        .toggle(category, enabled);
-                  },
-                );
-              },
-              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
-              itemCount: categories.length,
+                  return FilterChip(
+                    selected: selected,
+                    label: Text(category),
+                    onSelected: (enabled) {
+                      HapticFeedback.selectionClick();
+                      ref
+                          .read(selectedCategoryFiltersProvider.notifier)
+                          .toggle(category, enabled);
+                    },
+                  );
+                },
+                separatorBuilder: (_, _) =>
+                    const SizedBox(width: AppSpacing.sm),
+                itemCount: categories.length,
+              ),
             ),
           ),
         ),
@@ -101,7 +110,7 @@ class DiscoverScreen extends ConsumerWidget {
                   crossAxisCount: 2,
                   mainAxisSpacing: AppSpacing.lg,
                   crossAxisSpacing: AppSpacing.lg,
-                  childAspectRatio: 0.9,
+                  childAspectRatio: 0.72,
                 ),
               ),
             );
@@ -120,6 +129,8 @@ class DiscoverScreen extends ConsumerWidget {
   }
 }
 
+/// Grid tile with a deterministic, per-index scatter (slight rotation and
+/// vertical offset) for a hand-placed look.
 class _ScatterQuoteCard extends StatelessWidget {
   const _ScatterQuoteCard({required this.quote, required this.seed});
 
@@ -136,13 +147,59 @@ class _ScatterQuoteCard extends StatelessWidget {
       offset: Offset(0, dy),
       child: Transform.rotate(
         angle: rotate,
-        child: ExpandableCard(
-          heroTag: 'discover-quote-${quote.id}',
-          card: _DiscoverCardBody(quote: quote),
-          expandedCard: _DiscoverCardBody(quote: quote, expanded: true),
+        child: QuoteCardWithActions(
+          quote: quote,
+          compact: true,
+          fillCard: true,
+          card: ExpandableCard(
+            heroTag: 'discover-quote-${quote.id}',
+            card: _DiscoverCardBody(quote: quote),
+            expandedCard: _DiscoverCardBody(quote: quote, expanded: true),
+            expandedFooterBuilder: (boundaryKey) =>
+                QuoteCardActions(quote: quote, boundaryKey: boundaryKey),
+          ),
         ),
       ),
     );
+  }
+}
+
+/// Pins the category chips row below the app bar so it stays visible while
+/// the quote grid scrolls.
+class _CategoryChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
+  const _CategoryChipsHeaderDelegate({
+    required this.backgroundColor,
+    required this.child,
+  });
+
+  static const double chipRowHeight = 56;
+  static const double _extent = chipRowHeight + AppSpacing.sm;
+
+  final Color backgroundColor;
+  final Widget child;
+
+  @override
+  double get minExtent => _extent;
+
+  @override
+  double get maxExtent => _extent;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return ColoredBox(
+      color: backgroundColor,
+      child: Align(alignment: Alignment.topCenter, child: child),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_CategoryChipsHeaderDelegate oldDelegate) {
+    return oldDelegate.backgroundColor != backgroundColor ||
+        oldDelegate.child != child;
   }
 }
 
@@ -156,11 +213,32 @@ class _DiscoverCardBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    final categoryText = Text(
+      quote.category,
+      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+        color: isDark ? AppColors.kcSecondary : AppColors.kcPrimary,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    final authorText = Text(
+      quote.author,
+      maxLines: expanded ? null : 1,
+      overflow: expanded ? null : TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+        color: isDark
+            ? AppColors.kcTextSecondaryDark
+            : AppColors.kcTextSecondaryLight,
+      ),
+    );
+
     return Container(
       width: expanded ? double.infinity : null,
       padding: EdgeInsets.all(expanded ? AppSpacing.xl : AppSpacing.md),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.kcSurfaceDark : AppColors.kcQuoteCard,
+        gradient: AppColors.cardAccentGradient(
+          isDark: isDark,
+          base: isDark ? AppColors.kcSurfaceDark : AppColors.kcQuoteCard,
+        ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDark ? AppColors.kcBorderDark : AppColors.kcBorderLight,
@@ -170,16 +248,13 @@ class _DiscoverCardBody extends StatelessWidget {
         mainAxisSize: expanded ? MainAxisSize.min : MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            quote.category,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: isDark ? AppColors.kcSecondary : AppColors.kcPrimary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          if (expanded) EaseIn(child: categoryText) else categoryText,
           const SizedBox(height: AppSpacing.sm),
           if (expanded)
-            Text(quote.text, style: Theme.of(context).textTheme.bodyLarge)
+            TypewriterText(
+              quote.text,
+              style: Theme.of(context).textTheme.bodyLarge,
+            )
           else
             Expanded(
               child: Text(
@@ -190,16 +265,7 @@ class _DiscoverCardBody extends StatelessWidget {
               ),
             ),
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            quote.author,
-            maxLines: expanded ? null : 1,
-            overflow: expanded ? null : TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: isDark
-                  ? AppColors.kcTextSecondaryDark
-                  : AppColors.kcTextSecondaryLight,
-            ),
-          ),
+          if (expanded) EaseIn(child: authorText) else authorText,
         ],
       ),
     );

@@ -5,6 +5,7 @@ import '../../quotes/providers/quote_providers.dart';
 
 part 'daily_quote_viewmodel.g.dart';
 
+/// Loads today's quote; [refresh] re-resolves it for the current date.
 @riverpod
 class DailyQuoteViewmodel extends _$DailyQuoteViewmodel {
   @override

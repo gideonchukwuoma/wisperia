@@ -1,14 +1,17 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+/// Exports quote cards as shareable images.
 class QuoteImageGenerator {
   const QuoteImageGenerator();
 
+  /// Renders the [RenderRepaintBoundary] under [boundaryKey] to a PNG and
+  /// opens the system share sheet with the image plus a text fallback.
   Future<void> shareCardFromBoundary({
     required GlobalKey boundaryKey,
     required String quoteText,

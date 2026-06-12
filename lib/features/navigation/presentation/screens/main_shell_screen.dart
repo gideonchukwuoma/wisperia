@@ -1,27 +1,22 @@
-import 'dart:ui';
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/constants/app_colors.dart';
 import '../../../discover/presentation/screens/discover_screen.dart';
 import '../../../favorites/presentation/screens/favorites_screen.dart';
 import '../../../home/presentation/screens/home_screen.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
+import '../../viewmodels/main_shell_viewmodel.dart';
 
-class MainShellScreen extends StatefulWidget {
+/// Root tab shell. Tab selection state lives in [MainShellViewmodel];
+/// screens are kept alive in an [IndexedStack].
+class MainShellScreen extends ConsumerWidget {
   const MainShellScreen({super.key});
 
   static const routeName = 'mainShell';
   static const routePath = '/main';
-
-  @override
-  State<MainShellScreen> createState() => _MainShellScreenState();
-}
-
-class _MainShellScreenState extends State<MainShellScreen> {
-  int _index = 0;
 
   static const _screens = <Widget>[
     HomeScreen(),
@@ -46,56 +41,19 @@ class _MainShellScreenState extends State<MainShellScreen> {
     BottomNavigationBarItem(icon: Icon(CupertinoIcons.gear), label: 'Settings'),
   ];
 
-  void _onTabSelected(int value) {
-    HapticFeedback.selectionClick();
-    setState(() => _index = value);
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final index = ref.watch(mainShellViewmodelProvider);
 
     return Scaffold(
-      body: IndexedStack(index: _index, children: _screens),
-      bottomNavigationBar: isIOS
-          ? _LiquidBottomBar(
-              currentIndex: _index,
-              items: _items,
-              onTap: _onTabSelected,
-            )
-          : _FallbackBottomBar(
-              currentIndex: _index,
-              items: _items,
-              onTap: _onTabSelected,
-            ),
-    );
-  }
-}
-
-class _LiquidBottomBar extends StatelessWidget {
-  const _LiquidBottomBar({
-    required this.currentIndex,
-    required this.items,
-    required this.onTap,
-  });
-
-  final int currentIndex;
-  final List<BottomNavigationBarItem> items;
-  final ValueChanged<int> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: CupertinoTabBar(
-          backgroundColor: AppColors.kcSurfaceDark.withValues(alpha: 0.55),
-          activeColor: AppColors.kcPrimary,
-          inactiveColor: AppColors.kcTextSecondaryDark,
-          currentIndex: currentIndex,
-          items: items,
-          onTap: onTap,
-        ),
+      body: IndexedStack(index: index, children: _screens),
+      bottomNavigationBar: _FallbackBottomBar(
+        currentIndex: index,
+        items: _items,
+        onTap: (value) {
+          HapticFeedback.selectionClick();
+          ref.read(mainShellViewmodelProvider.notifier).setTab(value);
+        },
       ),
     );
   }
