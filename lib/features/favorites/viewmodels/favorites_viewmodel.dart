@@ -14,7 +14,7 @@ part 'favorites_viewmodel.g.dart';
 /// short display window, mirroring the home greeting behavior.
 @riverpod
 class SwipeHintVisible extends _$SwipeHintVisible {
-  static const _displayDuration = Duration(seconds: 3);
+  static const _displayDuration = Duration(seconds: 10);
 
   Timer? _timer;
 
