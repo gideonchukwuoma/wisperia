@@ -44,6 +44,8 @@ flutter:
   assets:
     - assets/data/
     - assets/animations/
+    - assets/png/
+    - assets/svg/
 
   # fonts:
   #   - family: Schyler
