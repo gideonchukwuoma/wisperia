@@ -45,22 +45,30 @@ class MainShellScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final index = ref.watch(mainShellViewmodelProvider);
 
-    return Scaffold(
-      body: IndexedStack(index: index, children: _screens),
-      bottomNavigationBar: _FallbackBottomBar(
-        currentIndex: index,
-        items: _items,
-        onTap: (value) {
-          HapticFeedback.selectionClick();
-          ref.read(mainShellViewmodelProvider.notifier).setTab(value);
-        },
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) {
+          ref.read(mainShellViewmodelProvider.notifier).handleBackNavigation();
+        }
+      },
+      child: Scaffold(
+        body: IndexedStack(index: index, children: _screens),
+        bottomNavigationBar: _BottomNavigationBar(
+          currentIndex: index,
+          items: _items,
+          onTap: (value) {
+            HapticFeedback.selectionClick();
+            ref.read(mainShellViewmodelProvider.notifier).setTab(value);
+          },
+        ),
       ),
     );
   }
 }
 
-class _FallbackBottomBar extends StatelessWidget {
-  const _FallbackBottomBar({
+class _BottomNavigationBar extends StatelessWidget {
+  const _BottomNavigationBar({
     required this.currentIndex,
     required this.items,
     required this.onTap,

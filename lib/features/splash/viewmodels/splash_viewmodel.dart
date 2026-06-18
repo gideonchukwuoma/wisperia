@@ -15,7 +15,7 @@ enum SplashDestination { onboarding, main }
 /// [SplashDestination] based on whether onboarding was already completed.
 @riverpod
 class SplashViewmodel extends _$SplashViewmodel {
-  static const _splashDuration = Duration(milliseconds: 3200);
+  static const _splashDuration = Duration(days: 3);
 
   Timer? _timer;
 
