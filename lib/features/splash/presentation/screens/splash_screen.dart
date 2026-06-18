@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wisperia/app/constants/app_svgs.dart';
+import 'package:wisperia/core/widgets/bounce_scale.dart';
+import 'package:wisperia/core/widgets/image_view.dart';
 
 import '../../../../app/constants/app_colors.dart';
 import '../../../navigation/presentation/screens/main_shell_screen.dart';
@@ -56,20 +59,36 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     });
 
     return Scaffold(
-      body: Center(
-        child: ScaleTransition(
-          scale: CurvedAnimation(parent: _controller, curve: Curves.elasticOut),
-          child: FadeTransition(
-            opacity: CurvedAnimation(parent: _controller, curve: Curves.easeIn),
-            child: Text(
-              'Wisperia',
-              style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: AppColors.kcPrimary,
+      body: Column(
+        crossAxisAlignment: .center,
+        mainAxisAlignment: .center,
+        spacing: 10,
+        children: [
+          BounceScale(
+            child: ImageView.svg(AppSvgs.appIconAlt, height: 120, width: 120),
+          ),
+          Center(
+            child: ScaleTransition(
+              scale: CurvedAnimation(
+                parent: _controller,
+                curve: Curves.elasticOut,
+              ),
+              child: FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: _controller,
+                  curve: Curves.easeIn,
+                ),
+                child: Text(
+                  'Wisperia',
+                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.kcPrimary,
+                  ),
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

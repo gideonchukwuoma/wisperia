@@ -1,0 +1,5 @@
+/// Asset paths for the PNG images bundled under `assets/png/`.
+abstract final class AppPngs {
+  static const String appIcon = 'assets/png/app_icon.png';
+  static const String appIconAlt = 'assets/png/app_icon_alt.png';
+}
