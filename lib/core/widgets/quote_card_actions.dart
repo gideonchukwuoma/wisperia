@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wisperia/core/widgets/app_snackbar.dart';
 
 import '../../app/constants/app_colors.dart';
 import '../../app/constants/app_spacing.dart';
 import '../../app/providers/user_preferences_providers.dart';
+import '../../core/utils/utils.dart';
 import '../../features/quotes/domain/entities/quote.dart';
 import '../../features/quotes/providers/quote_share_provider.dart';
 
@@ -31,8 +33,26 @@ class QuoteCardActions extends ConsumerWidget {
         .shareQuoteCard(boundaryKey: boundaryKey, quote: quote);
   }
 
-  void _toggleFavorite(WidgetRef ref) {
+  void _copy(BuildContext context) {
+    HapticFeedback.lightImpact();
+    copyValue(
+      context,
+      message: 'This quote has been copied to your clipboard',
+      value: quote.text,
+    );
+  }
+
+  void _toggleFavorite(BuildContext context, WidgetRef ref) {
     HapticFeedback.mediumImpact();
+    final isFavorite = ref.read(favoriteQuoteIdsProvider).contains(quote.id);
+    AppSnackbar.show(
+      context,
+      title: isFavorite ? 'Removed from favorites' : 'Added to favorites',
+      message: isFavorite
+          ? 'Oh no!, This quote has been removed from favorites'
+          : 'Yay!, This quote has been added to favorites',
+      type: isFavorite ? AlertType.error : AlertType.success,
+    );
     ref.read(favoriteQuoteIdsProvider.notifier).toggle(quote.id);
   }
 
@@ -50,6 +70,13 @@ class QuoteCardActions extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
           IconButton(
+            onPressed: () => _copy(context),
+            icon: const Icon(Icons.copy_all_rounded),
+            iconSize: 20,
+            visualDensity: VisualDensity.compact,
+            tooltip: 'Copy quote',
+          ),
+          IconButton(
             onPressed: () => _share(ref),
             icon: const Icon(Icons.ios_share_outlined),
             iconSize: 20,
@@ -57,7 +84,7 @@ class QuoteCardActions extends ConsumerWidget {
             tooltip: 'Share card',
           ),
           IconButton(
-            onPressed: () => _toggleFavorite(ref),
+            onPressed: () => _toggleFavorite(context, ref),
             icon: favoriteIcon,
             iconSize: 20,
             visualDensity: VisualDensity.compact,
@@ -70,6 +97,12 @@ class QuoteCardActions extends ConsumerWidget {
 
     return Row(
       children: [
+        IconButton.filledTonal(
+          onPressed: () => _copy(context),
+          icon: const Icon(Icons.copy_all_rounded),
+          tooltip: 'Copy quote',
+        ),
+        const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: FilledButton.tonalIcon(
             onPressed: () => _share(ref),
@@ -79,7 +112,7 @@ class QuoteCardActions extends ConsumerWidget {
         ),
         const SizedBox(width: AppSpacing.md),
         IconButton.filledTonal(
-          onPressed: () => _toggleFavorite(ref),
+          onPressed: () => _toggleFavorite(context, ref),
           icon: favoriteIcon,
           color: favoriteColor,
           tooltip: favoriteTooltip,

@@ -31,16 +31,19 @@ abstract final class AppColors {
   /// Soft accent gradient anchored at the bottom-left corner, giving quote
   /// cards a premium tinted glow in both themes.
   static LinearGradient cardAccentGradient({
-    required bool isDark,
+    required bool isDarkMode,
     required Color base,
   }) {
-    final accent = isDark ? kcSecondary : kcPrimary;
+    final accent = isDarkMode ? kcSecondary : kcPrimary;
     return LinearGradient(
       begin: Alignment.bottomLeft,
       end: Alignment.topRight,
       stops: const [0, 0.55],
       colors: [
-        Color.alphaBlend(accent.withValues(alpha: isDark ? 0.24 : 0.14), base),
+        Color.alphaBlend(
+          accent.withValues(alpha: isDarkMode ? 0.24 : 0.14),
+          base,
+        ),
         base,
       ],
     );

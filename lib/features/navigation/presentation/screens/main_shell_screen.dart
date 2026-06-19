@@ -89,10 +89,11 @@ class _BottomNavigationBar extends StatelessWidget {
         ),
       ),
       child: NavigationBar(
-        elevation: 8,
+        elevation: 10,
         selectedIndex: currentIndex,
         backgroundColor: Theme.of(context).colorScheme.surface,
         indicatorColor: AppColors.kcPrimary.withValues(alpha: 0.16),
+        animationDuration: const Duration(milliseconds: 300),
         onDestinationSelected: onTap,
         destinations: items
             .map(

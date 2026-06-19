@@ -85,8 +85,8 @@ class _QuoteContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = DateTime.now();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final borderColor = isDark
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final borderColor = isDarkMode
         ? AppColors.kcBorderDark
         : AppColors.kcBorderLight;
 
@@ -104,7 +104,7 @@ class _QuoteContent extends ConsumerWidget {
                   builder: (context) => const _YesterdayQuoteSheet(),
                 );
               },
-              icon: const Icon(Icons.history_edu_outlined),
+              icon: const Icon(Icons.history_edu_rounded),
               label: const Text('Yesterday'),
             ),
           ],
@@ -121,13 +121,7 @@ class _QuoteContent extends ConsumerWidget {
             builder: (context, value, child) {
               return Transform.scale(scale: value, child: child);
             },
-            child: ExpandableCard(
-              heroTag: 'today-quote-${quote.id}',
-              card: _TodayQuoteCard(quote: quote),
-              expandedCard: _TodayQuoteCard(quote: quote, expanded: true),
-              expandedFooterBuilder: (boundaryKey) =>
-                  QuoteCardActions(quote: quote, boundaryKey: boundaryKey),
-            ),
+            child: _TodayQuoteCard(quote: quote),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -193,6 +187,7 @@ class _QuoteContent extends ConsumerWidget {
           loading: () => const LinearProgressIndicator(),
           error: (error, stack) => Text('Unable to load quote: $error'),
         ),
+        SizedBox(height: AppSpacing.xxl),
       ],
     );
   }
@@ -237,53 +232,42 @@ class _GreetingTitle extends ConsumerWidget {
 }
 
 class _TodayQuoteCard extends StatelessWidget {
-  const _TodayQuoteCard({required this.quote, this.expanded = false});
+  const _TodayQuoteCard({required this.quote});
 
   final Quote quote;
-  final bool expanded;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final quoteStyle = Theme.of(context).textTheme.headlineSmall;
 
     return Container(
-      width: expanded ? double.infinity : null,
       padding: const EdgeInsets.all(AppSpacing.xl),
       decoration: BoxDecoration(
         gradient: AppColors.cardAccentGradient(
-          isDark: isDark,
-          base: isDark ? AppColors.kcSurfaceDark : AppColors.kcQuoteCard,
+          isDarkMode: isDarkMode,
+          base: isDarkMode ? AppColors.kcSurfaceDark : AppColors.kcQuoteCard,
         ),
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: isDark ? Border.all(color: AppColors.kcBorderDark) : null,
+        border: isDarkMode ? Border.all(color: AppColors.kcBorderDark) : null,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (expanded)
-            TypewriterText('"${quote.text}"', style: quoteStyle)
-          else
-            Text('"${quote.text}"', style: quoteStyle),
+          Text('"${quote.text}"', style: quoteStyle),
           const SizedBox(height: AppSpacing.xl),
-          _MaybeEaseIn(
-            enabled: expanded,
-            child: Text(
-              '- ${quote.author}',
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
+          Text(
+            '- ${quote.author}',
+            style: Theme.of(context).textTheme.bodyLarge,
           ),
           const SizedBox(height: AppSpacing.sm),
-          _MaybeEaseIn(
-            enabled: expanded,
-            child: Text(
-              quote.category,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: isDark
-                    ? AppColors.kcTextSecondaryDark
-                    : AppColors.kcTextSecondaryLight,
-              ),
+          Text(
+            quote.category,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: isDarkMode
+                  ? AppColors.kcTextSecondaryDark
+                  : AppColors.kcTextSecondaryLight,
             ),
           ),
         ],
@@ -320,7 +304,7 @@ class _CalendarQuoteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final quoteStyle = Theme.of(context).textTheme.bodyLarge;
 
     return Container(
@@ -330,7 +314,7 @@ class _CalendarQuoteCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: borderColor),
         gradient: AppColors.cardAccentGradient(
-          isDark: isDark,
+          isDarkMode: isDarkMode,
           base: Theme.of(context).colorScheme.surface,
         ),
       ),
@@ -399,7 +383,7 @@ class _StreakTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -407,7 +391,7 @@ class _StreakTile extends StatelessWidget {
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
-          color: isDark ? AppColors.kcBorderDark : AppColors.kcBorderLight,
+          color: isDarkMode ? AppColors.kcBorderDark : AppColors.kcBorderLight,
         ),
       ),
       child: Column(
@@ -428,7 +412,7 @@ class _YesterdayQuoteSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final quoteAsync = ref.watch(yesterdayQuoteProvider);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xl),
@@ -446,13 +430,13 @@ class _YesterdayQuoteSheet extends ConsumerWidget {
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 decoration: BoxDecoration(
                   gradient: AppColors.cardAccentGradient(
-                    isDark: isDark,
-                    base: isDark
+                    isDarkMode: isDarkMode,
+                    base: isDarkMode
                         ? AppColors.kcSurfaceDark
                         : AppColors.kcQuoteCard,
                   ),
                   borderRadius: BorderRadius.circular(AppRadius.lg),
-                  border: isDark
+                  border: isDarkMode
                       ? Border.all(color: AppColors.kcBorderDark)
                       : null,
                 ),

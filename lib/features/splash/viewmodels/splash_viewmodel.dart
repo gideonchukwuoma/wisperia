@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../app/providers/user_preferences_providers.dart';
+import '../../quotes/providers/quote_providers.dart';
 
 part 'splash_viewmodel.g.dart';
 
@@ -11,21 +12,25 @@ enum SplashDestination { onboarding, main }
 
 /// Decides the post-splash destination.
 ///
-/// Emits `null` while the splash animation plays, then resolves to a
+/// Emits `null` while the splash animation plays and quotes load, then resolves to a
 /// [SplashDestination] based on whether onboarding was already completed.
 @riverpod
 class SplashViewmodel extends _$SplashViewmodel {
-  static const _splashDuration = Duration(days: 3);
-
-  Timer? _timer;
+  static const _splashDuration = Duration(milliseconds: 3200);
 
   @override
   SplashDestination? build() {
-    ref.onDispose(() => _timer?.cancel());
-    _timer = Timer(_splashDuration, () {
+    _initializeAndNavigate();
+    return null;
+  }
+
+  void _initializeAndNavigate() {
+    Future.wait([
+      Future.delayed(_splashDuration),
+      ref.read(quotesLoadingProvider.future),
+    ]).then((_) {
       final completed = ref.read(onboardingCompletedProvider);
       state = completed ? SplashDestination.main : SplashDestination.onboarding;
     });
-    return null;
   }
 }

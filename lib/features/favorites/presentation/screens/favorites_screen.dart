@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wisperia/core/widgets/wisperia_loading_indicator.dart';
 
 import '../../../../app/constants/app_colors.dart';
 import '../../../../app/constants/app_spacing.dart';
@@ -59,9 +60,9 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                       'Favorites',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.xxl),
                     SizedBox(
-                      height: constraints.maxHeight * 0.52,
+                      height: constraints.maxHeight * 0.7,
                       child: GestureDetector(
                         onPanUpdate: (details) =>
                             viewmodel.onDragUpdate(details.delta.dx),
@@ -87,9 +88,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                         ),
                       ),
                     ),
-                    const Spacer(),
-                    const _SwipeHint(),
-                    const Spacer(),
+                    SizedBox(height: AppSpacing.xxl),
                     Row(
                       children: [
                         Expanded(
@@ -115,6 +114,8 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                       ],
                     ),
                     const Spacer(),
+
+                    const _SwipeHint(),
                   ],
                 );
               },
@@ -122,7 +123,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
           ),
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: WisperiaLoadingIndicator()),
       error: (error, stack) =>
           Center(child: Text('Unable to load favorites: $error')),
     );
@@ -189,6 +190,8 @@ class _FavoriteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final offsetY = depth * 14.0;
     final scale = 1 - (depth * 0.04);
+    final rotation = (dragDx.abs() / 500).clamp(0.0, 0.3);
+    final rotationSign = dragDx > 0 ? 1.0 : -1.0;
 
     Widget card = ExpandableCard(
       heroTag: 'favorite-quote-${quote.id}',
@@ -208,7 +211,16 @@ class _FavoriteCard extends StatelessWidget {
       right: 0 - (depth == 0 ? dragDx : 0),
       top: offsetY,
       bottom: 0,
-      child: Transform.scale(scale: scale, child: card),
+      child: Transform.scale(
+        scale: scale,
+        child: Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.001)
+            ..rotateZ(rotation * rotationSign),
+          child: card,
+        ),
+      ),
     );
   }
 }

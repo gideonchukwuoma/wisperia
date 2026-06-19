@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:wisperia/app/constants/app_svgs.dart';
+import 'package:wisperia/app/constants/app_pngs.dart';
 import 'package:wisperia/core/widgets/bounce_scale.dart';
 import 'package:wisperia/core/widgets/image_view.dart';
 
-import '../../../../app/constants/app_colors.dart';
 import '../../../navigation/presentation/screens/main_shell_screen.dart';
 import '../../../onboarding/presentation/screens/onboarding_screen.dart';
 import '../../viewmodels/splash_viewmodel.dart';
@@ -64,10 +63,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         mainAxisAlignment: .center,
         spacing: 10,
         children: [
-          BounceScale(
-            child: ImageView.svg(AppSvgs.appIconAlt, height: 120, width: 120),
-          ),
-          Center(
+          Padding(
+            padding: const EdgeInsets.all(40.0),
             child: ScaleTransition(
               scale: CurvedAnimation(
                 parent: _controller,
@@ -78,16 +75,41 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   parent: _controller,
                   curve: Curves.easeIn,
                 ),
-                child: Text(
-                  'Wisperia',
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.kcPrimary,
+                child: BounceScale(
+                  child: Center(
+                    child: ImageView.asset(
+                      AppPngs.appWordLogo,
+
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
               ),
             ),
           ),
+          // Center(
+          //   child: ScaleTransition(
+          //     scale: CurvedAnimation(
+          //       parent: _controller,
+          //       curve: Curves.elasticOut,
+          //     ),
+          //     child: FadeTransition(
+          //       opacity: CurvedAnimation(
+          //         parent: _controller,
+          //         curve: Curves.easeIn,
+          //       ),
+          //       child: Text(
+          //         'Wisperia',
+          //         style: Theme.of(context).textTheme.displaySmall?.copyWith(
+          //           fontWeight: FontWeight.w800,
+          //           color: isDarkMode
+          //               ? AppColors.kcSurfaceLight
+          //               : AppColors.kcPrimary,
+          //         ),
+          //       ),
+          //     ),
+          //   ),
+          // ),
         ],
       ),
     );

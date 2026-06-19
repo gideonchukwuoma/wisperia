@@ -343,6 +343,7 @@ class _AnimatedSlideIconState extends State<_AnimatedSlideIcon>
           child: Transform.scale(scale: 1 + (0.04 * t), child: child),
         );
       },
+
       child: Container(
         width: double.infinity,
         height: double.infinity,
@@ -358,6 +359,7 @@ class _AnimatedSlideIconState extends State<_AnimatedSlideIcon>
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Center(child: _buildAnimation()),
             ),
+
             // Blurred gradient at the bottom so the animation appears to
             // fade into the panel background.
             Positioned(

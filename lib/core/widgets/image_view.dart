@@ -11,7 +11,7 @@ enum ImageType { svg, network, networkCached, asset, file, svgNetwork }
 /// Unified image renderer for SVG/raster assets, files, and network images
 /// (plain or cached), with consistent loading and error fallbacks.
 class ImageView extends StatelessWidget {
-  final String? url;
+  final String url;
   final String? placeholder;
   final Widget Function(BuildContext, String)? placeholderWidget;
   final Color? color;
@@ -112,7 +112,7 @@ class ImageView extends StatelessWidget {
   }) : type = ImageType.file,
        placeholder = null,
        errorWidget = null,
-       url = null;
+       url = "";
 
   Widget get _errorFallback =>
       errorWidget ?? const Icon(Icons.error, color: Colors.red, size: 30);
@@ -122,7 +122,7 @@ class ImageView extends StatelessWidget {
     switch (type) {
       case ImageType.svg:
         return SvgPicture.asset(
-          url!,
+          url,
           semanticsLabel: semanticsLabel,
           height: height,
           width: width,
@@ -144,12 +144,12 @@ class ImageView extends StatelessWidget {
             fadeInDuration: const Duration(seconds: 1),
             fadeInCurve: Curves.easeInCirc,
             placeholder: placeholder!,
-            image: url!,
+            image: url,
             imageErrorBuilder: (context, error, stackTrace) => _errorFallback,
           );
         }
         return Image.network(
-          url!,
+          url,
           fit: fit,
           height: height,
           width: width,
@@ -160,7 +160,7 @@ class ImageView extends StatelessWidget {
         );
       case ImageType.networkCached:
         return CachedNetworkImage(
-          imageUrl: url ?? "",
+          imageUrl: url,
           fit: fit,
           height: height,
           width: width,
@@ -172,7 +172,7 @@ class ImageView extends StatelessWidget {
         );
       case ImageType.asset:
         return Image.asset(
-          url!,
+          url,
           height: height,
           width: width,
           color: color,
@@ -194,7 +194,7 @@ class ImageView extends StatelessWidget {
         );
       case ImageType.svgNetwork:
         return SvgPicture.network(
-          url!,
+          url,
           semanticsLabel: semanticsLabel,
           height: height,
           width: width,
