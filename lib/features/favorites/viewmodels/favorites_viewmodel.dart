@@ -26,20 +26,32 @@ class SwipeHintVisible extends _$SwipeHintVisible {
   }
 }
 
-/// Immutable UI state for the favorites card stack.
+/// Immutable UI state for the favorites card deck.
 class FavoritesState {
-  const FavoritesState({required this.stack, this.dragDx = 0});
+  const FavoritesState({
+    required this.stack,
+    this.dragDx = 0.0,
+    this.currentIndex = 0,
+  });
 
   /// Display order of favorited quotes — the first entry is the top card.
   final List<Quote> stack;
 
-  /// Horizontal drag offset of the top card.
+  /// Horizontal drag offset of the top card during swipe.
   final double dragDx;
 
-  FavoritesState copyWith({List<Quote>? stack, double? dragDx}) {
+  /// Current index tracking which card the user is viewing.
+  final int currentIndex;
+
+  FavoritesState copyWith({
+    List<Quote>? stack,
+    double? dragDx,
+    int? currentIndex,
+  }) {
     return FavoritesState(
       stack: stack ?? this.stack,
       dragDx: dragDx ?? this.dragDx,
+      currentIndex: currentIndex ?? this.currentIndex,
     );
   }
 }
@@ -74,12 +86,21 @@ class FavoritesViewmodel extends _$FavoritesViewmodel {
     if (rotated) {
       final stack = [...state.stack];
       final moved = stack.removeAt(0);
-      if (state.dragDx > 0) {
+      final isRightSwipe = state.dragDx > 0;
+
+      if (isRightSwipe) {
         stack.add(moved);
       } else {
         stack.insert(min(2, stack.length), moved);
       }
-      state = FavoritesState(stack: stack);
+
+      state = state.copyWith(
+        stack: stack,
+        dragDx: 0,
+        currentIndex: isRightSwipe
+            ? state.currentIndex - 1
+            : state.currentIndex + 1,
+      );
     } else {
       state = state.copyWith(dragDx: 0);
     }

@@ -3,14 +3,12 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wisperia/core/utils/utils.dart';
 import 'package:wisperia/core/widgets/wisperia_loading_indicator.dart';
 
 import '../../../../app/constants/app_colors.dart';
 import '../../../../app/constants/app_spacing.dart';
 import '../../../../app/providers/user_preferences_providers.dart';
-import '../../../../core/widgets/expandable_quote_card.dart';
-import '../../../../core/widgets/quote_card_actions.dart';
-import '../../../../core/widgets/typewriter_text.dart';
 import '../../../quotes/domain/entities/quote.dart';
 import '../../viewmodels/favorites_viewmodel.dart';
 
@@ -30,6 +28,15 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   // Identifies the share card render boundary; must survive rebuilds, which
   // is why the screen stays stateful.
   final GlobalKey _shareBoundaryKey = GlobalKey();
+
+  void _copyQuote(BuildContext context, {required Quote quote}) {
+    HapticFeedback.lightImpact();
+    copyValue(
+      context,
+      message: 'This quote has been copied to your clipboard',
+      value: quote.text,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,9 +63,19 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'Favorites',
-                      style: Theme.of(context).textTheme.titleLarge,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Favorites',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        if (state.stack.isNotEmpty)
+                          _CardCounter(
+                            currentIndex: state.currentIndex,
+                            totalCards: state.stack.length,
+                          ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.xxl),
                     SizedBox(
@@ -91,6 +108,12 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                     SizedBox(height: AppSpacing.xxl),
                     Row(
                       children: [
+                        IconButton.filledTonal(
+                          onPressed: () =>
+                              _copyQuote(context, quote: state.stack.first),
+                          icon: const Icon(Icons.copy_all_rounded),
+                          tooltip: 'Copy quote',
+                        ),
                         Expanded(
                           child: FilledButton.tonalIcon(
                             onPressed: () {
@@ -193,13 +216,7 @@ class _FavoriteCard extends StatelessWidget {
     final rotation = (dragDx.abs() / 500).clamp(0.0, 0.3);
     final rotationSign = dragDx > 0 ? 1.0 : -1.0;
 
-    Widget card = ExpandableCard(
-      heroTag: 'favorite-quote-${quote.id}',
-      card: _FavoriteCardBody(quote: quote),
-      expandedCard: _FavoriteCardBody(quote: quote, expanded: true),
-      expandedFooterBuilder: (expandedBoundaryKey) =>
-          QuoteCardActions(quote: quote, boundaryKey: expandedBoundaryKey),
-    );
+    Widget card = _FavoriteCardBody(quote: quote);
     if (boundaryKey != null) {
       card = RepaintBoundary(key: boundaryKey, child: card);
     }
@@ -226,10 +243,9 @@ class _FavoriteCard extends StatelessWidget {
 }
 
 class _FavoriteCardBody extends StatelessWidget {
-  const _FavoriteCardBody({required this.quote, this.expanded = false});
+  const _FavoriteCardBody({required this.quote});
 
   final Quote quote;
-  final bool expanded;
 
   @override
   Widget build(BuildContext context) {
@@ -252,7 +268,6 @@ class _FavoriteCardBody extends StatelessWidget {
     final categoryChip = Chip(label: Text(quote.category));
 
     return Container(
-      width: expanded ? double.infinity : null,
       padding: const EdgeInsets.all(AppSpacing.xl),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
@@ -279,26 +294,57 @@ class _FavoriteCardBody extends StatelessWidget {
         ],
       ),
       child: Column(
-        mainAxisSize: expanded ? MainAxisSize.min : MainAxisSize.max,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: .min,
+        crossAxisAlignment: .start,
         children: [
-          if (expanded) EaseIn(child: categoryChip) else categoryChip,
-          if (expanded)
-            const SizedBox(height: AppSpacing.xl)
-          else
-            const Spacer(),
-          if (expanded)
-            TypewriterText(quote.text, style: quoteStyle)
-          else
-            Text(
-              quote.text,
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-              style: quoteStyle,
-            ),
+          categoryChip,
+          const Spacer(),
+          Text(
+            quote.text,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: quoteStyle,
+          ),
           const SizedBox(height: AppSpacing.lg),
-          if (expanded) EaseIn(child: authorText) else authorText,
+          authorText,
         ],
+      ),
+    );
+  }
+}
+
+/// Animated card counter widget displaying current position and total.
+class _CardCounter extends StatelessWidget {
+  const _CardCounter({required this.currentIndex, required this.totalCards});
+
+  final int currentIndex;
+  final int totalCards;
+
+  String get _counterText {
+    if (totalCards == 0) return '';
+    // Handle negative indices and wrapping: converts any integer to 1-based position
+    final displayIndex =
+        ((currentIndex % totalCards) + totalCards) % totalCards + 1;
+    final cardLabel = totalCards == 1 ? 'Card' : 'Cards';
+    return '$displayIndex/$totalCards $cardLabel';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 400),
+      transitionBuilder: (child, animation) {
+        return ScaleTransition(
+          scale: animation,
+          child: FadeTransition(opacity: animation, child: child),
+        );
+      },
+      child: Text(
+        _counterText,
+        key: ValueKey<int>(currentIndex),
+        style: Theme.of(
+          context,
+        ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
       ),
     );
   }
