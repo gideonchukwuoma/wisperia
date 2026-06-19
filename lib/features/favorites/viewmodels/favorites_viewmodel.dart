@@ -26,26 +26,43 @@ class SwipeHintVisible extends _$SwipeHintVisible {
   }
 }
 
-/// Immutable UI state for the favorites card stack.
+/// Immutable UI state for the favorites card deck.
 class FavoritesState {
-  const FavoritesState({required this.stack, this.dragDx = 0});
+  const FavoritesState({
+    required this.stack,
+    this.dragDx = 0.0,
+    this.currentIndex = 0,
+    this.isAnimating = false,
+  });
 
   /// Display order of favorited quotes — the first entry is the top card.
   final List<Quote> stack;
 
-  /// Horizontal drag offset of the top card.
+  /// Horizontal drag offset of the top card during swipe.
   final double dragDx;
 
-  FavoritesState copyWith({List<Quote>? stack, double? dragDx}) {
+  /// Current index in the stack for animation purposes.
+  final int currentIndex;
+
+  /// Whether a card transition animation is in progress.
+  final bool isAnimating;
+
+  FavoritesState copyWith({
+    List<Quote>? stack,
+    double? dragDx,
+    int? currentIndex,
+    bool? isAnimating,
+  }) {
     return FavoritesState(
       stack: stack ?? this.stack,
       dragDx: dragDx ?? this.dragDx,
+      currentIndex: currentIndex ?? this.currentIndex,
+      isAnimating: isAnimating ?? this.isAnimating,
     );
   }
 }
 
-/// Owns the favorites stack behavior: rotation on swipe, removal, and
-/// sharing of the top card.
+/// Owns the favorites deck behavior: swiping, removal, and sharing.
 @riverpod
 class FavoritesViewmodel extends _$FavoritesViewmodel {
   static const _swipeThreshold = 120.0;
@@ -53,37 +70,51 @@ class FavoritesViewmodel extends _$FavoritesViewmodel {
 
   @override
   FavoritesState build() {
-    // Re-seeds the stack whenever the persisted favorites change; rotations
-    // only touch local state so they survive between syncs.
     final quotes = ref.watch(favoriteQuotesProvider).value ?? const <Quote>[];
     return FavoritesState(stack: quotes);
   }
 
+  /// Called on drag updates to track the swipe offset.
   void onDragUpdate(double deltaDx) {
-    state = state.copyWith(dragDx: state.dragDx + deltaDx);
+    if (!state.isAnimating) {
+      state = state.copyWith(dragDx: state.dragDx + deltaDx);
+    }
   }
 
-  /// Rotates the stack when the drag passed the swipe threshold: a right
-  /// swipe sends the top card to the back, a left swipe tucks it just
-  /// behind the next two cards.
-  ///
-  /// Returns true if a rotation happened so the UI can give haptic feedback.
+  /// Completes the drag gesture and decides whether to rotate the stack.
+  /// Returns true if a rotation happened (for haptic feedback).
   bool onDragEnd() {
-    final rotated =
+    final shouldSwipe =
         state.dragDx.abs() > _swipeThreshold && state.stack.length > 1;
-    if (rotated) {
+
+    if (shouldSwipe) {
+      state = state.copyWith(isAnimating: true);
       final stack = [...state.stack];
       final moved = stack.removeAt(0);
+
       if (state.dragDx > 0) {
+        // Right swipe: move to back
         stack.add(moved);
       } else {
+        // Left swipe: move to position 2 (behind next card)
         stack.insert(min(2, stack.length), moved);
       }
-      state = FavoritesState(stack: stack);
+
+      state = FavoritesState(
+        stack: stack,
+        currentIndex: state.currentIndex + 1,
+      );
+      return true;
     } else {
-      state = state.copyWith(dragDx: 0);
+      // Reset drag if below threshold
+      state = state.copyWith(dragDx: 0.0);
+      return false;
     }
-    return rotated;
+  }
+
+  /// Completes the card exit animation.
+  void completeAnimation() {
+    state = state.copyWith(isAnimating: false, dragDx: 0.0);
   }
 
   /// Removes the top card from favorites (persisted).
@@ -94,8 +125,7 @@ class FavoritesViewmodel extends _$FavoritesViewmodel {
         .toggle(state.stack.first.id);
   }
 
-  /// Renders the top card under [boundaryKey] to an image and opens the
-  /// system share sheet.
+  /// Renders the top card under [boundaryKey] to an image and opens share.
   Future<void> shareTop(GlobalKey boundaryKey) {
     final quote = state.stack.first;
     return _imageGenerator.shareCardFromBoundary(

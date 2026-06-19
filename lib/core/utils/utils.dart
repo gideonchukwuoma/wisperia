@@ -3,6 +3,9 @@ import 'package:flutter/widgets.dart';
 
 import '../widgets/app_snackbar.dart';
 
+/// Copies the given [value] to the clipboard and shows a confirmation snackbar.
+///
+/// If the [value] is empty, an error snackbar is shown instead.
 void copyValue(
   BuildContext context, {
   required String message,
