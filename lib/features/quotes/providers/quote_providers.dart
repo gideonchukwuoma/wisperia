@@ -13,17 +13,14 @@ import '../domain/repositories/quote_repository.dart';
 import '../domain/usecases/get_daily_quote_usecase.dart';
 import '../domain/usecases/seed_quotes_usecase.dart';
 
-/// Provides the data source for loading quotes from asset files.
 final quoteAssetDataSourceProvider = Provider<QuoteAssetDataSource>(
   (ref) => QuoteAssetDataSource(),
 );
 
-/// Provides the data source for accessing quotes from the local Isar database.
 final quoteLocalDataSourceProvider = Provider<QuoteLocalDataSource>(
   (ref) => QuoteLocalDataSource(ref.watch(isarProvider)),
 );
 
-/// Provides the repository for quote-related data operations.
 final quoteRepositoryProvider = Provider<QuoteRepository>(
   (ref) => QuoteRepositoryImpl(
     localDataSource: ref.watch(quoteLocalDataSourceProvider),
@@ -31,12 +28,10 @@ final quoteRepositoryProvider = Provider<QuoteRepository>(
   ),
 );
 
-/// Provides the use case for seeding the local database with quotes from assets.
 final seedQuotesUseCaseProvider = Provider<SeedQuotesUseCase>(
   (ref) => SeedQuotesUseCase(ref.watch(quoteRepositoryProvider)),
 );
 
-/// Provides the use case for retrieving the daily quote.
 final getDailyQuoteUseCaseProvider = Provider<GetDailyQuoteUseCase>(
   (ref) => GetDailyQuoteUseCase(ref.watch(quoteRepositoryProvider)),
 );
