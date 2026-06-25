@@ -12,7 +12,7 @@ enum SplashDestination { onboarding, main }
 
 /// Decides the post-splash destination.
 ///
-/// Emits `null` while the splash animation plays and quotes load, then resolves to a
+/// Emits `null` while the splash animation plays and quotes refresh, then resolves to a
 /// [SplashDestination] based on whether onboarding was already completed.
 @riverpod
 class SplashViewmodel extends _$SplashViewmodel {
@@ -27,10 +27,16 @@ class SplashViewmodel extends _$SplashViewmodel {
   void _initializeAndNavigate() {
     Future.wait([
       Future.delayed(_splashDuration),
-      ref.read(quotesLoadingProvider.future),
+      refreshCachedQuotesData(),
     ]).then((_) {
       final completed = ref.read(onboardingCompletedProvider);
       state = completed ? SplashDestination.main : SplashDestination.onboarding;
     });
+  }
+
+  Future<int> refreshCachedQuotesData() async {
+    final count = await ref.read(refreshCachedQuotesUseCaseProvider).call();
+    ref.invalidate(quotesLoadingProvider);
+    return count;
   }
 }

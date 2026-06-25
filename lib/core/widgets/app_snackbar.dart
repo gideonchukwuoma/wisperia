@@ -29,6 +29,7 @@ class AppSnackbar {
             child: child,
           );
         },
+
         child: AwesomeSnackbarContent(
           title: title,
           message: message ?? '',

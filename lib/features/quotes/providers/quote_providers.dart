@@ -11,6 +11,7 @@ import '../data/models/quote_record.dart';
 import '../data/repositories/quote_repository_impl.dart';
 import '../domain/repositories/quote_repository.dart';
 import '../domain/usecases/get_daily_quote_usecase.dart';
+import '../domain/usecases/refresh_cached_quotes_usecase.dart';
 import '../domain/usecases/seed_quotes_usecase.dart';
 
 final quoteAssetDataSourceProvider = Provider<QuoteAssetDataSource>(
@@ -30,6 +31,10 @@ final quoteRepositoryProvider = Provider<QuoteRepository>(
 
 final seedQuotesUseCaseProvider = Provider<SeedQuotesUseCase>(
   (ref) => SeedQuotesUseCase(ref.watch(quoteRepositoryProvider)),
+);
+
+final refreshCachedQuotesUseCaseProvider = Provider<RefreshCachedQuotesUseCase>(
+  (ref) => RefreshCachedQuotesUseCase(ref.watch(quoteRepositoryProvider)),
 );
 
 final getDailyQuoteUseCaseProvider = Provider<GetDailyQuoteUseCase>(
