@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -18,7 +20,9 @@ class MainShellViewmodel extends _$MainShellViewmodel {
     state = value;
   }
 
-  void handleBackNavigation() {
+  Future<void> handleBackNavigation({
+    final void Function()? snackbarFunction,
+  }) async {
     final now = DateTime.now();
     const exitThreshold = Duration(seconds: 2);
 
@@ -26,10 +30,7 @@ class MainShellViewmodel extends _$MainShellViewmodel {
       if (_lastBackPressTime == null ||
           now.difference(_lastBackPressTime!) > exitThreshold) {
         _lastBackPressTime = now;
-        // AppNotifier.show(
-        //   title: context.texts.pressAgainToLockApp,
-        //   type: AlertType.info,
-        // );
+        snackbarFunction?.call();
       } else {
         SystemNavigator.pop();
       }

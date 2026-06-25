@@ -19,6 +19,16 @@ class QuoteLocalDataSource {
     });
   }
 
+  Future<void> replaceAll(List<QuoteRecord> quotes) async {
+    await _isar.writeTxn(() async {
+      await _isar.quoteRecords.clear();
+
+      if (quotes.isNotEmpty) {
+        await _isar.quoteRecords.putAll(quotes);
+      }
+    });
+  }
+
   Future<QuoteRecord> getDailyQuote(DateTime date) async {
     final records = await _isar.quoteRecords.where().findAll();
     if (records.isEmpty) {

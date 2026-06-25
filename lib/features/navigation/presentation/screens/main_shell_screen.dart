@@ -2,6 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wisperia/core/utils/extensions.dart';
+import 'package:wisperia/core/widgets/app_snackbar.dart';
 
 import '../../../../app/constants/app_colors.dart';
 import '../../../discover/presentation/screens/discover_screen.dart';
@@ -49,7 +51,16 @@ class MainShellScreen extends ConsumerWidget {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
-          ref.read(mainShellViewmodelProvider.notifier).handleBackNavigation();
+          ref
+              .read(mainShellViewmodelProvider.notifier)
+              .handleBackNavigation(
+                snackbarFunction: () => AppSnackbar.show(
+                  context,
+                  title: 'Alert!',
+                  message: 'Press again to exit the app',
+                  type: AlertType.warning,
+                ),
+              );
         }
       },
       child: Scaffold(
@@ -91,7 +102,7 @@ class _BottomNavigationBar extends StatelessWidget {
       child: NavigationBar(
         elevation: 10,
         selectedIndex: currentIndex,
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        backgroundColor: context.colorScheme.surface,
         indicatorColor: AppColors.kcPrimary.withValues(alpha: 0.16),
         animationDuration: const Duration(milliseconds: 300),
         onDestinationSelected: onTap,

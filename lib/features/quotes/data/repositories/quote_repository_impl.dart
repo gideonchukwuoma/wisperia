@@ -26,6 +26,13 @@ class QuoteRepositoryImpl implements QuoteRepository {
   }
 
   @override
+  Future<int> refreshCachedQuotes() async {
+    final quotes = await _assetDataSource.loadQuotesFromAsset();
+    await _localDataSource.replaceAll(quotes);
+    return _localDataSource.count();
+  }
+
+  @override
   Future<Quote> getDailyQuote(DateTime date) async {
     final localQuote = await _localDataSource.getDailyQuote(date);
     return _mapRecord(localQuote);
