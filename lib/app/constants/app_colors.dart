@@ -6,7 +6,7 @@ abstract final class AppColors {
   static const Color kcAccent = Color(0xFFFFB547);
 
   static const Color kcBackgroundLight = Color(0xFFF8FAFC);
-  static const Color kcBackgroundDark = Color(0xFF0F172A);
+  static const Color kcBackgroundDark = Color(0xFF000000);
 
   static const Color kcSurfaceLight = Color(0xFFFFFFFF);
   static const Color kcSurfaceDark = Color(0xFF1E293B);
