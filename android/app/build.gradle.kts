@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.wisperia"
+    namespace = "com.wisperia.android"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
