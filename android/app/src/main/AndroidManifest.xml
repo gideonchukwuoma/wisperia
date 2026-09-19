@@ -4,7 +4,7 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
-            android:name="com.wisperia.android.MainActivity"
+            android:name="com.wisperia.MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""

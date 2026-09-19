@@ -43,7 +43,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Wisperia')),
       body: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
+        padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
         child: quoteState.when(
           data: (quote) => _QuoteContent(
             quote: quote,
