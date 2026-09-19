@@ -21,7 +21,7 @@ android {
     namespace = "com.wisperia"
     compileSdk = 36
     ndkVersion = "28.2.13676358"
-    buildToolsVersion = "36.0.0"
+    buildToolsVersion = "37.0.0"
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
@@ -36,7 +36,7 @@ android {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.wisperia"
         minSdk = flutter.minSdkVersion
-        targetSdk = 36
+        targetSdk = 37
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         multiDexEnabled = true
