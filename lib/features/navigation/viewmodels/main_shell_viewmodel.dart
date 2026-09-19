@@ -20,9 +20,7 @@ class MainShellViewmodel extends _$MainShellViewmodel {
     state = value;
   }
 
-  Future<void> handleBackNavigation({
-    final void Function()? snackbarFunction,
-  }) async {
+  Future<void> handleBackNavigation({void Function()? snackbarFunction}) async {
     final now = DateTime.now();
     const exitThreshold = Duration(seconds: 2);
 
