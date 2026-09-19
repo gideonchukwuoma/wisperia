@@ -1,4 +1,4 @@
-package com.wisperia.android
+package com.wisperia
 
 import io.flutter.embedding.android.FlutterActivity
 

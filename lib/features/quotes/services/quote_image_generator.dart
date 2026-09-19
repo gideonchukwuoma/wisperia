@@ -23,7 +23,8 @@ class QuoteImageGenerator {
     }
 
     final boundary = context.findRenderObject() as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: 3);
+    const double sharePixelRatio = 4.0;
+    final image = await boundary.toImage(pixelRatio: sharePixelRatio);
     final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
 
     if (byteData == null) {
