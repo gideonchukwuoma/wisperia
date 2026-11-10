@@ -42,6 +42,11 @@ Future<void> showPlatformModalSheet({
 }
 
 /// Scrollable sheet body with a visible scrollbar and sheet padding.
+///
+/// On iOS the glass sheet draws its grabber over the content and extends
+/// under the home indicator, so the body adds clearance at the top and the
+/// device's bottom inset at the end, keeping the first row clear of the
+/// grabber and the last row reachable.
 class _SheetScrollBody extends StatefulWidget {
   const _SheetScrollBody({required this.child});
 
@@ -62,11 +67,23 @@ class _SheetScrollBodyState extends State<_SheetScrollBody> {
 
   @override
   Widget build(BuildContext context) {
+    var padding = const EdgeInsets.symmetric(horizontal: AppSpacing.sheet);
+    if (context.isIOS) {
+      // Read from the window: the sheet route zeroes MediaQuery insets.
+      final bottomInset = MediaQueryData.fromView(
+        View.of(context),
+      ).padding.bottom;
+      padding = padding.copyWith(
+        top: AppSpacing.xl,
+        bottom: bottomInset + AppSpacing.xl,
+      );
+    }
+
     return Scrollbar(
       controller: _scrollController,
       child: SingleChildScrollView(
         controller: _scrollController,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sheet),
+        padding: padding,
         child: widget.child,
       ),
     );

@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/constants/app_links.dart';
 import '../../../../app/constants/app_spacing.dart';
-import '../../../../app/providers/app_initializer_provider.dart';
 import '../../../../app/providers/ads_providers.dart';
+import '../../../../app/providers/app_initializer_provider.dart';
 import '../../../../app/providers/user_preferences_providers.dart';
 import '../../../../app/theme/theme_service.dart';
 import '../../../../core/utils/date_helpers.dart';
