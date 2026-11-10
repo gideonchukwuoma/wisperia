@@ -75,7 +75,7 @@ class _SheetScrollBodyState extends State<_SheetScrollBody> {
       ).padding.bottom;
       padding = padding.copyWith(
         top: AppSpacing.xl,
-        bottom: bottomInset + AppSpacing.xl,
+        bottom: bottomInset + AppSpacing.xxxl,
       );
     }
 
