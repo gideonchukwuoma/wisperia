@@ -13,7 +13,8 @@ import '../utils/extensions.dart';
 /// `context.barInsets` keep their content clear of it. Elsewhere the banner
 /// sits in a column directly above the Material navigation bar.
 ///
-/// Nothing is shown until consent allows ads and a banner has loaded. The
+/// Nothing is shown until consent allows ads and a banner has loaded, and
+/// the banner is removed during a rewarded ad-free break. The
 /// tree around [child] never changes shape, so tab state survives the banner
 /// appearing. Must be built inside the scaffold body to read bar insets.
 class BannerAdFrame extends ConsumerStatefulWidget {
@@ -46,7 +47,7 @@ class _BannerAdFrameState extends ConsumerState<BannerAdFrame> {
   }
 
   Future<void> _loadIfNeeded() async {
-    if (!ref.read(adsControllerProvider).canRequestAds) return;
+    if (!ref.read(adsControllerProvider).showAds) return;
 
     final width = MediaQuery.sizeOf(context).width.truncate();
     if (width == _requestedWidth) return;
@@ -84,10 +85,21 @@ class _BannerAdFrameState extends ConsumerState<BannerAdFrame> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(adsControllerProvider, (previous, next) {
-      if (next.canRequestAds && previous?.canRequestAds != true) {
+    ref.listen(adsControllerProvider.select((ads) => ads.showAds), (
+      previous,
+      showAds,
+    ) {
+      if (showAds) {
         _loadIfNeeded();
+        return;
       }
+      final banner = _banner;
+      setState(() {
+        _banner = null;
+        _isLoaded = false;
+        _requestedWidth = null;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) => banner?.dispose());
     });
 
     final banner = _isLoaded ? _banner : null;

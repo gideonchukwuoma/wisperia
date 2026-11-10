@@ -9,6 +9,7 @@ import 'package:wisperia/core/widgets/wisperia_loading_indicator.dart';
 import '../../../../app/constants/app_colors.dart';
 import '../../../../app/constants/app_spacing.dart';
 import '../../../../core/widgets/expandable_quote_card.dart';
+import '../../../../core/widgets/native_ad_card.dart';
 import '../../../../core/widgets/platform/platform_chip.dart';
 import '../../../../core/widgets/platform/platform_icon_button.dart';
 import '../../../../core/widgets/platform/platform_scaffold.dart';
@@ -33,6 +34,18 @@ class DiscoverScreen extends ConsumerStatefulWidget {
 
 class _DiscoverScreenState extends ConsumerState<DiscoverScreen>
     with TickerProviderStateMixin {
+  /// A full-width native ad follows every [_quotesPerAd] quotes, capped at
+  /// [_maxNativeAds] so a long scroll isn't saturated with ads.
+  static const _quotesPerAd = 12;
+  static const _maxNativeAds = 4;
+
+  static const _gridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: 2,
+    mainAxisSpacing: AppSpacing.lg,
+    crossAxisSpacing: AppSpacing.lg,
+    childAspectRatio: 0.72,
+  );
+
   late ScrollController _scrollController;
   late AnimationController _fabAnimationController;
   bool _showFab = false;
@@ -72,6 +85,33 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen>
       duration: const Duration(milliseconds: 600),
       curve: Curves.easeInOutCubic,
     );
+  }
+
+  /// Splits the grid into chunks of [_quotesPerAd] with a native ad between
+  /// them; quotes after the last ad stay in one lazily built grid.
+  List<Widget> _quoteGridWithAds(List<Quote> quotes) {
+    Widget grid(int start, int end) => SliverGrid(
+      delegate: SliverChildBuilderDelegate(
+        (context, index) => _ScatterQuoteCard(
+          quote: quotes[start + index],
+          seed: start + index,
+        ),
+        childCount: end - start,
+      ),
+      gridDelegate: _gridDelegate,
+    );
+
+    final slivers = <Widget>[];
+    var start = 0;
+    for (var ad = 0; ad < _maxNativeAds; ad++) {
+      final end = start + _quotesPerAd;
+      if (end >= quotes.length) break;
+      slivers
+        ..add(grid(start, end))
+        ..add(SliverToBoxAdapter(child: NativeAdCard(key: ValueKey(ad))));
+      start = end;
+    }
+    return slivers..add(grid(start, quotes.length));
   }
 
   @override
@@ -171,21 +211,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen>
                               AppSpacing.lg,
                               AppSpacing.lg + barInsets.bottom,
                             ),
-                            sliver: SliverGrid(
-                              delegate: SliverChildBuilderDelegate(
-                                (context, index) => _ScatterQuoteCard(
-                                  quote: quotes[index],
-                                  seed: index,
-                                ),
-                                childCount: quotes.length,
-                              ),
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 2,
-                                    mainAxisSpacing: AppSpacing.lg,
-                                    crossAxisSpacing: AppSpacing.lg,
-                                    childAspectRatio: 0.72,
-                                  ),
+                            sliver: SliverMainAxisGroup(
+                              slivers: _quoteGridWithAds(quotes),
                             ),
                           );
                         },

@@ -18,7 +18,7 @@ Wisperia is a premium offline-first inspirational quote app built with Flutter. 
 - **Fully Offline** — All quotes seeded into an Isar local database on first launch; no network required
 - **Platform Adaptive UI** — Material Design on Android; Cupertino + Liquid Glass navigation on iOS
 - **Theming** — Light, Dark, and System theme modes with persistent preference
-- **Ads (AdMob)** — Adaptive banner above the tab bar plus a frequency-capped interstitial after sharing, gated behind Google UMP consent and iOS App Tracking Transparency
+- **Ads (AdMob)** — Adaptive banner above the tab bar, native ads in the Discover grid, a frequency-capped interstitial after sharing, an app open ad on returning to the app, and a rewarded "remove ads for 24 hours" break — all gated behind Google UMP consent and iOS App Tracking Transparency
 
 ---
 
@@ -66,7 +66,7 @@ lib/
 │
 ├── core/
 │   ├── storage/         # IsarService
-│   └── widgets/         # Shared widgets incl. BannerAdFrame (AdMob banner)
+│   └── widgets/         # Shared widgets incl. BannerAdFrame, NativeAdCard (AdMob)
 │       └── platform/    # PlatformScaffold, PlatformButton, PlatformDialog,
 │                        # PlatformTextField, PlatformNavigationBar
 │
@@ -122,7 +122,7 @@ kcQuoteCard        = Color(0xFFF4F2FF)   // Card fill
 | Home       | Today's quote card (bounce animation), streak stats, calendar strip, share/favorite actions   |
 | Discover   | Search bar + category filters + masonry quote grid with infinite local pagination             |
 | Favorites  | Swipeable Apple Wallet-style card stack                                                       |
-| Settings   | Appearance (theme), Reading (font size, animations), Notifications (daily reminder), Ad privacy options (GDPR regions only), App info |
+| Settings   | Appearance (theme), Reading (font size, animations), Notifications (daily reminder), Ads (24h ad-free via rewarded ad, privacy options in GDPR regions), App info |
 
 ---
 
@@ -153,7 +153,12 @@ Quotes are seeded automatically from `assets/data/quotes.json` on first launch a
 | Ad unit IDs | `lib/app/constants/app_ad_units.dart` — debug builds always use Google test units; replace the `_release*` values before shipping |
 | Consent + SDK init | `AdsController` in `lib/app/providers/ads_providers.dart`, started from the splash: UMP form (if required) → ATT prompt (iOS) → `MobileAds.initialize()` |
 | Banner | `BannerAdFrame` wraps the main shell's tab stack; floats above the glass tab bar on iOS and extends `context.barInsets`, sits in a column above the navigation bar on Android |
-| Interstitial | Shown after every 2nd card share, at most once per 2 minutes (`AdsController.registerActionForInterstitial`) |
+| Native | `NativeAdCard` (Google small template, themed like a quote card) after every 12 quotes in Discover, max 4 |
+| Interstitial | Shown after every 2nd card share (`AdsController.registerActionForInterstitial`) |
+| App open | Shown when returning to the app after ≥ 30 s in the background; never on cold start or right after another full-screen ad |
+| Rewarded | Settings → Ads → "Remove ads for 24 hours"; a completed view pauses all other formats for 24 h (persisted) |
+
+Full-screen ads (interstitial, app open, rewarded) share a 2-minute cooldown.
 
 No ads load until consent allows it. Configure the GDPR and IDFA messages in the AdMob console under **Privacy & messaging**.
 
