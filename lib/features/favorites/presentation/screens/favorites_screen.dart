@@ -3,12 +3,16 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wisperia/core/utils/extensions.dart';
 import 'package:wisperia/core/utils/utils.dart';
 import 'package:wisperia/core/widgets/wisperia_loading_indicator.dart';
 
 import '../../../../app/constants/app_colors.dart';
 import '../../../../app/constants/app_spacing.dart';
 import '../../../../app/providers/user_preferences_providers.dart';
+import '../../../../core/widgets/platform/platform_button.dart';
+import '../../../../core/widgets/platform/platform_icon_button.dart';
+import '../../../../core/widgets/platform/platform_scaffold.dart';
 import '../../../quotes/domain/entities/quote.dart';
 import '../../viewmodels/favorites_viewmodel.dart';
 
@@ -44,111 +48,118 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
     final state = ref.watch(favoritesViewmodelProvider);
     final viewmodel = ref.read(favoritesViewmodelProvider.notifier);
 
-    return favoritesAsync.when(
-      data: (_) {
-        if (state.stack.isEmpty) {
-          return const Center(
-            child: Text('No favorite quotes yet. Tap heart on quotes to save.'),
-          );
-        }
-
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xl,
-              vertical: AppSpacing.lg,
+    return PlatformScaffold(
+      appBarTitle: 'Favorites',
+      trailing: state.stack.isEmpty
+          ? null
+          : Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: _CardCounter(
+                currentIndex: state.currentIndex,
+                totalCards: state.stack.length,
+              ),
             ),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Favorites',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        if (state.stack.isNotEmpty)
-                          _CardCounter(
-                            currentIndex: state.currentIndex,
-                            totalCards: state.stack.length,
+      body: favoritesAsync.when(
+        data: (_) {
+          if (state.stack.isEmpty) {
+            return const Center(
+              child: Text(
+                'No favorite quotes yet. Tap heart on quotes to save.',
+              ),
+            );
+          }
+
+          // Builder so bar insets resolve inside the scaffold body.
+          return Builder(
+            builder: (context) => Padding(
+              padding:
+                  const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xl,
+                    vertical: AppSpacing.lg,
+                  ) +
+                  context.barInsets,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: AppSpacing.lg),
+                      SizedBox(
+                        height: constraints.maxHeight * 0.7,
+                        child: GestureDetector(
+                          onPanUpdate: (details) =>
+                              viewmodel.onDragUpdate(details.delta.dx),
+                          onPanEnd: (_) {
+                            if (viewmodel.onDragEnd()) {
+                              HapticFeedback.mediumImpact();
+                            }
+                          },
+                          child: Stack(
+                            children: [
+                              for (
+                                int i = min(state.stack.length, 5) - 1;
+                                i >= 0;
+                                i--
+                              )
+                                _FavoriteCard(
+                                  quote: state.stack[i],
+                                  depth: i,
+                                  dragDx: i == 0 ? state.dragDx : 0,
+                                  boundaryKey: i == 0
+                                      ? _shareBoundaryKey
+                                      : null,
+                                ),
+                            ],
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.xxl),
-                    SizedBox(
-                      height: constraints.maxHeight * 0.7,
-                      child: GestureDetector(
-                        onPanUpdate: (details) =>
-                            viewmodel.onDragUpdate(details.delta.dx),
-                        onPanEnd: (_) {
-                          if (viewmodel.onDragEnd()) {
-                            HapticFeedback.mediumImpact();
-                          }
-                        },
-                        child: Stack(
-                          children: [
-                            for (
-                              int i = min(state.stack.length, 5) - 1;
-                              i >= 0;
-                              i--
-                            )
-                              _FavoriteCard(
-                                quote: state.stack[i],
-                                depth: i,
-                                dragDx: i == 0 ? state.dragDx : 0,
-                                boundaryKey: i == 0 ? _shareBoundaryKey : null,
-                              ),
-                          ],
                         ),
                       ),
-                    ),
-                    SizedBox(height: AppSpacing.xxl),
-                    Row(
-                      children: [
-                        IconButton.filledTonal(
-                          onPressed: () =>
-                              _copyQuote(context, quote: state.stack.first),
-                          icon: const Icon(Icons.copy_all_rounded),
-                          tooltip: 'Copy quote',
-                        ),
-                        Expanded(
-                          child: FilledButton.tonalIcon(
-                            onPressed: () {
-                              HapticFeedback.lightImpact();
-                              viewmodel.shareTop(_shareBoundaryKey);
-                            },
-                            icon: const Icon(Icons.ios_share_outlined),
-                            label: const Text('Share Card'),
+                      SizedBox(height: AppSpacing.xxl),
+                      Row(
+                        children: [
+                          PlatformIconButton(
+                            onPressed: () =>
+                                _copyQuote(context, quote: state.stack.first),
+                            icon: const Icon(Icons.copy_all_rounded),
+                            tooltip: 'Copy quote',
                           ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        IconButton.filledTonal(
-                          onPressed: () {
-                            HapticFeedback.mediumImpact();
-                            viewmodel.removeTop();
-                          },
-                          icon: const Icon(Icons.favorite),
-                          color: AppColors.kcFavorite,
-                          tooltip: 'Remove from favorites',
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: PlatformButton(
+                              onPressed: () {
+                                HapticFeedback.lightImpact();
+                                viewmodel.shareTop(_shareBoundaryKey);
+                              },
+                              tonal: true,
+                              icon: const Icon(Icons.ios_share_outlined),
+                              child: const Text('Share Card'),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          PlatformIconButton(
+                            onPressed: () {
+                              HapticFeedback.mediumImpact();
+                              viewmodel.removeTop();
+                            },
+                            icon: const Icon(Icons.favorite),
+                            color: AppColors.kcFavorite,
+                            tooltip: 'Remove from favorites',
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
 
-                    const _SwipeHint(),
-                  ],
-                );
-              },
+                      const _SwipeHint(),
+                    ],
+                  );
+                },
+              ),
             ),
-          ),
-        );
-      },
-      loading: () => const Center(child: WisperiaLoadingIndicator()),
-      error: (error, stack) =>
-          Center(child: Text('Unable to load favorites: $error')),
+          );
+        },
+        loading: () => const Center(child: WisperiaLoadingIndicator()),
+        error: (error, stack) =>
+            Center(child: Text('Unable to load favorites: $error')),
+      ),
     );
   }
 }

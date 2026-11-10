@@ -1,11 +1,11 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:wisperia/core/utils/extensions.dart';
 import 'package:wisperia/core/widgets/app_snackbar.dart';
 
-import '../../../../app/constants/app_colors.dart';
+import '../../../../core/widgets/banner_ad_frame.dart';
+import '../../../../core/widgets/platform/platform_navigation_bar.dart';
+import '../../../../core/widgets/platform/platform_scaffold.dart';
 import '../../../discover/presentation/screens/discover_screen.dart';
 import '../../../favorites/presentation/screens/favorites_screen.dart';
 import '../../../home/presentation/screens/home_screen.dart';
@@ -13,7 +13,9 @@ import '../../../settings/presentation/screens/settings_screen.dart';
 import '../../viewmodels/main_shell_viewmodel.dart';
 
 /// Root tab shell. Tab selection state lives in [MainShellViewmodel];
-/// screens are kept alive in an [IndexedStack].
+/// screens are kept alive in an [IndexedStack] under a platform tab bar
+/// (floating liquid glass on iOS, Material navigation bar elsewhere), with
+/// an AdMob banner anchored just above the bar.
 class MainShellScreen extends ConsumerWidget {
   const MainShellScreen({super.key});
 
@@ -63,9 +65,11 @@ class MainShellScreen extends ConsumerWidget {
               );
         }
       },
-      child: Scaffold(
-        body: IndexedStack(index: index, children: _screens),
-        bottomNavigationBar: _BottomNavigationBar(
+      child: PlatformScaffold(
+        body: BannerAdFrame(
+          child: IndexedStack(index: index, children: _screens),
+        ),
+        bottomNavigationBar: PlatformNavigationBar(
           currentIndex: index,
           items: _items,
           onTap: (value) {
@@ -73,48 +77,6 @@ class MainShellScreen extends ConsumerWidget {
             ref.read(mainShellViewmodelProvider.notifier).setTab(value);
           },
         ),
-      ),
-    );
-  }
-}
-
-class _BottomNavigationBar extends StatelessWidget {
-  const _BottomNavigationBar({
-    required this.currentIndex,
-    required this.items,
-    required this.onTap,
-  });
-
-  final int currentIndex;
-  final List<BottomNavigationBarItem> items;
-  final ValueChanged<int> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return NavigationBarTheme(
-      data: NavigationBarThemeData(
-        iconTheme: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? const IconThemeData(color: AppColors.kcPrimary)
-              : null,
-        ),
-      ),
-      child: NavigationBar(
-        elevation: 10,
-        selectedIndex: currentIndex,
-        backgroundColor: context.colorScheme.surface,
-        indicatorColor: AppColors.kcPrimary.withValues(alpha: 0.16),
-        animationDuration: const Duration(milliseconds: 300),
-        onDestinationSelected: onTap,
-        destinations: items
-            .map(
-              (item) => NavigationDestination(
-                icon: item.icon,
-                selectedIcon: item.activeIcon,
-                label: item.label ?? '',
-              ),
-            )
-            .toList(growable: false),
       ),
     );
   }

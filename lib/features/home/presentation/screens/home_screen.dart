@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wisperia/core/utils/extensions.dart';
 import 'package:wisperia/core/widgets/wisperia_loading_indicator.dart';
 
 import '../../../../app/constants/app_colors.dart';
@@ -9,6 +10,10 @@ import '../../../../app/constants/app_spacing.dart';
 import '../../../../app/providers/user_preferences_providers.dart';
 import '../../../../core/utils/date_helpers.dart';
 import '../../../../core/widgets/expandable_quote_card.dart';
+import '../../../../core/widgets/platform/platform_button.dart';
+import '../../../../core/widgets/platform/platform_chip.dart';
+import '../../../../core/widgets/platform/platform_modal_sheet.dart';
+import '../../../../core/widgets/platform/platform_scaffold.dart';
 import '../../../../core/widgets/quote_card_actions.dart';
 import '../../../../core/widgets/typewriter_text.dart';
 import '../../../../features/quotes/domain/entities/quote.dart';
@@ -40,8 +45,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final calendarQuote = ref.watch(calendarQuoteProvider);
     final selectedDate = ref.watch(selectedCalendarDateProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Wisperia')),
+    return PlatformScaffold(
+      appBarTitle: 'Wisperia',
       body: Padding(
         padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
         child: quoteState.when(
@@ -82,6 +87,22 @@ class _QuoteContent extends ConsumerWidget {
   final AsyncValue<Quote> calendarQuote;
   final GlobalKey shareBoundaryKey;
 
+  /// Brings [_TodayQuoteCard] into view; [shareBoundaryKey] already marks it.
+  /// Runs after the frame so the hidden calendar card has left the layout.
+  void _scrollToTodayCard() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final cardContext = shareBoundaryKey.currentContext;
+      if (cardContext == null) return;
+      Scrollable.ensureVisible(
+        cardContext,
+        // Centered so the card stays clear of the iOS glass app bar.
+        alignment: 0.5,
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeInOutCubic,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = DateTime.now();
@@ -90,104 +111,128 @@ class _QuoteContent extends ConsumerWidget {
         ? AppColors.kcBorderDark
         : AppColors.kcBorderLight;
 
-    return ListView(
-      children: [
-        Row(
-          children: [
-            const Expanded(child: _GreetingTitle()),
-            TextButton.icon(
-              onPressed: () {
-                HapticFeedback.lightImpact();
-                showModalBottomSheet<void>(
-                  context: context,
-                  showDragHandle: true,
-                  builder: (context) => const _YesterdayQuoteSheet(),
-                );
-              },
-              icon: const Icon(Icons.history_edu_rounded),
-              label: const Text('Yesterday'),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
-        _StreakCards(streakStats: streakStats),
-        const SizedBox(height: AppSpacing.lg),
-        RepaintBoundary(
-          key: shareBoundaryKey,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: 0.92, end: 1),
-            duration: const Duration(milliseconds: 700),
-            curve: Curves.elasticOut,
-            builder: (context, value, child) {
-              return Transform.scale(scale: value, child: child);
-            },
-            child: _TodayQuoteCard(quote: quote),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        QuoteCardActions(quote: quote, boundaryKey: shareBoundaryKey),
-        const SizedBox(height: AppSpacing.xl),
-        Text(
-          'Daily Quote Calendar',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        SizedBox(
-          height: 56,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: daysInMonth(now),
-            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
-            itemBuilder: (context, index) {
-              final day = index + 1;
-              final date = DateTime(now.year, now.month, day);
-              final isFutureDay = day > now.day;
-              final selected =
-                  selectedDate.year == date.year &&
-                  selectedDate.month == date.month &&
-                  selectedDate.day == date.day;
+    // Bar insets clear the floating glass bars on iOS; zero on Android.
+    final barInsets = context.barInsets;
 
-              return ChoiceChip(
-                selected: selected,
-                label: Text('${monthAbbreviation(date.month)} $day'),
-                onSelected: isFutureDay
-                    ? null
-                    : (_) {
-                        HapticFeedback.selectionClick();
-                        ref
-                            .read(selectedCalendarDateProvider.notifier)
-                            .setDate(date);
-                      },
-              );
-            },
+    return CustomScrollView(
+      slivers: [
+        // Today: greeting, streaks, and the shareable daily quote card.
+        SliverPadding(
+          padding: EdgeInsets.only(top: barInsets.top),
+          sliver: SliverList.list(
+            children: [
+              Row(
+                children: [
+                  const Expanded(child: _GreetingTitle()),
+                  PlatformTextButton(
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      showPlatformModalSheet(
+                        context: context,
+                        builder: (context) => const _YesterdayQuoteSheet(),
+                      );
+                    },
+                    icon: const Icon(Icons.history_edu_rounded),
+                    label: const Text('Yesterday'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _StreakCards(streakStats: streakStats),
+              const SizedBox(height: AppSpacing.lg),
+              RepaintBoundary(
+                key: shareBoundaryKey,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0.92, end: 1),
+                  duration: const Duration(milliseconds: 700),
+                  curve: Curves.elasticOut,
+                  builder: (context, value, child) {
+                    return Transform.scale(scale: value, child: child);
+                  },
+                  child: _TodayQuoteCard(quote: quote),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              QuoteCardActions(quote: quote, boundaryKey: shareBoundaryKey),
+            ],
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        calendarQuote.when(
-          data: (item) => QuoteCardWithActions(
-            quote: item,
-            compact: true,
-            card: ExpandableCard(
-              heroTag: 'calendar-quote-${item.id}-${selectedDate.day}',
-              card: _CalendarQuoteCard(
-                quote: item,
-                selectedDate: selectedDate,
-                borderColor: borderColor,
-              ),
-              expandedCard: _CalendarQuoteCard(
-                quote: item,
-                selectedDate: selectedDate,
-                borderColor: borderColor,
-                expanded: true,
-              ),
-              expandedFooterBuilder: (boundaryKey) =>
-                  QuoteCardActions(quote: item, boundaryKey: boundaryKey),
-            ),
+        // Calendar: title, day picker strip, and the selected day's quote.
+        SliverPadding(
+          padding: EdgeInsets.only(
+            top: AppSpacing.xl,
+            bottom: AppSpacing.xxl + barInsets.bottom,
           ),
-          loading: () => const LinearProgressIndicator(),
-          error: (error, stack) => Text('Unable to load quote: $error'),
+          sliver: SliverList.list(
+            children: [
+              Text(
+                'Daily Quote Calendar',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              SizedBox(
+                height: 56,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: daysInMonth(now),
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(width: AppSpacing.sm),
+                  itemBuilder: (context, index) {
+                    final day = index + 1;
+                    final date = DateTime(now.year, now.month, day);
+                    final isFutureDay = day > now.day;
+
+                    return PlatformChip(
+                      selected: isSameDay(selectedDate, date),
+                      label: '${monthAbbreviation(date.month)} $day',
+                      onSelected: isFutureDay
+                          ? null
+                          : (_) {
+                              HapticFeedback.selectionClick();
+                              ref
+                                  .read(selectedCalendarDateProvider.notifier)
+                                  .setDate(date);
+                              if (isSameDay(date, now)) _scrollToTodayCard();
+                            },
+                    );
+                  },
+                ),
+              ),
+              // Today's quote is already shown above, so the calendar card
+              // only appears for past days.
+              if (!isSameDay(selectedDate, now)) ...[
+                const SizedBox(height: AppSpacing.md),
+                calendarQuote.when(
+                  data: (item) => QuoteCardWithActions(
+                    quote: item,
+                    compact: true,
+                    card: ExpandableCard(
+                      heroTag: 'calendar-quote-${item.id}-${selectedDate.day}',
+                      card: _CalendarQuoteCard(
+                        quote: item,
+                        selectedDate: selectedDate,
+                        borderColor: borderColor,
+                      ),
+                      expandedCard: _CalendarQuoteCard(
+                        quote: item,
+                        selectedDate: selectedDate,
+                        borderColor: borderColor,
+                        expanded: true,
+                      ),
+                      expandedFooterBuilder: (boundaryKey) => QuoteCardActions(
+                        quote: item,
+                        boundaryKey: boundaryKey,
+                      ),
+                    ),
+                  ),
+                  loading: () =>
+                      const Center(child: WisperiaLoadingIndicator()),
+                  error: (error, stack) => Text('Unable to load quote: $error'),
+                ),
+              ],
+            ],
+          ),
         ),
-        SizedBox(height: AppSpacing.xxl),
       ],
     );
   }
@@ -459,7 +504,7 @@ class _YesterdayQuoteSheet extends ConsumerWidget {
         ),
         loading: () => const Padding(
           padding: EdgeInsets.symmetric(vertical: AppSpacing.xxl),
-          child: Center(child: CircularProgressIndicator()),
+          child: Center(child: WisperiaLoadingIndicator()),
         ),
         error: (error, stack) => Text('Unable to load yesterday quote: $error'),
       ),

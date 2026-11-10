@@ -3,18 +3,24 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wisperia/core/utils/extensions.dart';
 import 'package:wisperia/core/widgets/wisperia_loading_indicator.dart';
 
 import '../../../../app/constants/app_colors.dart';
 import '../../../../app/constants/app_spacing.dart';
 import '../../../../core/widgets/expandable_quote_card.dart';
+import '../../../../core/widgets/platform/platform_chip.dart';
+import '../../../../core/widgets/platform/platform_icon_button.dart';
+import '../../../../core/widgets/platform/platform_scaffold.dart';
+import '../../../../core/widgets/platform/platform_search_field.dart';
 import '../../../../core/widgets/quote_card_actions.dart';
 import '../../../../core/widgets/typewriter_text.dart';
 import '../../../quotes/domain/entities/quote.dart';
 import '../../../quotes/providers/quote_ui_providers.dart';
 
 /// Browse/search tab. All filtering and shuffling logic lives in
-/// quote_ui_providers; the screen only renders provider state.
+/// quote_ui_providers; the screen only renders provider state through
+/// platform widgets (liquid glass on iOS).
 class DiscoverScreen extends ConsumerStatefulWidget {
   const DiscoverScreen({super.key});
 
@@ -74,172 +80,168 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen>
     final selectedCategories = ref.watch(selectedCategoryFiltersProvider);
     final quotesAsync = ref.watch(shuffledDiscoverQuotesProvider);
 
-    return Stack(
-      children: [
-        GestureDetector(
-          onTap: () => FocusScope.of(context).unfocus(),
-          child: Scrollbar(
-            controller: _scrollController,
-            interactive: true,
-            thumbVisibility: true,
-            trackVisibility: true,
-            thickness: 10,
-            child: CustomScrollView(
-              controller: _scrollController,
-              slivers: [
-                SliverAppBar(
-                  pinned: true,
-                  title: const Text('Discover'),
-                  bottom: PreferredSize(
-                    preferredSize: const Size.fromHeight(72),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
-                        0,
-                        AppSpacing.lg,
-                        AppSpacing.lg,
-                      ),
-                      child: TextField(
-                        onChanged: (value) => ref
-                            .read(discoverSearchQueryProvider.notifier)
-                            .setQuery(value),
-                        decoration: InputDecoration(
-                          hintText: 'Search quotes, authors, categories',
-                          filled: true,
-                          fillColor: Theme.of(context).colorScheme.surface,
-                          prefixIcon: const Icon(Icons.search),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(18),
-                            borderSide: BorderSide.none,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(18),
-                            borderSide: BorderSide(
-                              color: Theme.of(context).colorScheme.onSurface,
+    return PlatformScaffold(
+      appBarTitle: 'Discover',
+      // Builder so bar insets resolve inside the scaffold body.
+      body: Builder(
+        builder: (context) {
+          final barInsets = context.barInsets;
+
+          return Stack(
+            children: [
+              GestureDetector(
+                onTap: () => FocusScope.of(context).unfocus(),
+                child: Scrollbar(
+                  controller: _scrollController,
+                  interactive: true,
+                  thumbVisibility: true,
+                  trackVisibility: true,
+                  thickness: 10,
+                  child: CustomScrollView(
+                    controller: _scrollController,
+                    slivers: [
+                      SliverPersistentHeader(
+                        pinned: true,
+                        delegate: _SearchFiltersHeaderDelegate(
+                          topInset: barInsets.top,
+                          backgroundColor: Theme.of(
+                            context,
+                          ).scaffoldBackgroundColor,
+                          searchField: Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.lg,
+                              AppSpacing.sm,
+                              AppSpacing.lg,
+                              AppSpacing.sm,
+                            ),
+                            child: PlatformSearchField(
+                              placeholder: 'Search quotes, authors, categories',
+                              onChanged: (value) => ref
+                                  .read(discoverSearchQueryProvider.notifier)
+                                  .setQuery(value),
                             ),
                           ),
+                          categoryChips: ListView.separated(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg,
+                            ),
+                            scrollDirection: Axis.horizontal,
+                            itemBuilder: (context, index) {
+                              final category = categories[index];
+                              final selected = selectedCategories.contains(
+                                category,
+                              );
+
+                              return PlatformChip(
+                                filter: true,
+                                selected: selected,
+                                label: category,
+                                onSelected: (enabled) {
+                                  HapticFeedback.selectionClick();
+                                  ref
+                                      .read(
+                                        selectedCategoryFiltersProvider
+                                            .notifier,
+                                      )
+                                      .toggle(category, enabled);
+                                },
+                              );
+                            },
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: AppSpacing.sm),
+                            itemCount: categories.length,
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _CategoryChipsHeaderDelegate(
-                    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                    child: SizedBox(
-                      height: _CategoryChipsHeaderDelegate.chipRowHeight,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
-                        ),
-                        scrollDirection: Axis.horizontal,
-                        itemBuilder: (context, index) {
-                          final category = categories[index];
-                          final selected = selectedCategories.contains(
-                            category,
-                          );
+                      quotesAsync.when(
+                        data: (quotes) {
+                          if (quotes.isEmpty) {
+                            return const SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: Center(
+                                child: Text('No quotes match your filters.'),
+                              ),
+                            );
+                          }
 
-                          return FilterChip(
-                            selected: selected,
-                            label: Text(category),
-                            onSelected: (enabled) {
-                              HapticFeedback.selectionClick();
-                              ref
-                                  .read(
-                                    selectedCategoryFiltersProvider.notifier,
-                                  )
-                                  .toggle(category, enabled);
-                            },
+                          return SliverPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              AppSpacing.lg,
+                              AppSpacing.lg,
+                              AppSpacing.lg,
+                              AppSpacing.lg + barInsets.bottom,
+                            ),
+                            sliver: SliverGrid(
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) => _ScatterQuoteCard(
+                                  quote: quotes[index],
+                                  seed: index,
+                                ),
+                                childCount: quotes.length,
+                              ),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    mainAxisSpacing: AppSpacing.lg,
+                                    crossAxisSpacing: AppSpacing.lg,
+                                    childAspectRatio: 0.72,
+                                  ),
+                            ),
                           );
                         },
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(width: AppSpacing.sm),
-                        itemCount: categories.length,
-                      ),
-                    ),
-                  ),
-                ),
-                quotesAsync.when(
-                  data: (quotes) {
-                    if (quotes.isEmpty) {
-                      return const SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Center(
-                          child: Text('No quotes match your filters.'),
+                        loading: () => const SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Center(child: WisperiaLoadingIndicator()),
                         ),
-                      );
-                    }
-
-                    return SliverPadding(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      sliver: SliverGrid(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) => _ScatterQuoteCard(
-                            quote: quotes[index],
-                            seed: index,
+                        error: (error, stack) => SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Center(
+                            child: Text('Unable to load quotes: $error'),
                           ),
-                          childCount: quotes.length,
                         ),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              mainAxisSpacing: AppSpacing.lg,
-                              crossAxisSpacing: AppSpacing.lg,
-                              childAspectRatio: 0.72,
-                            ),
                       ),
-                    );
-                  },
-                  loading: () => const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(child: WisperiaLoadingIndicator()),
-                  ),
-                  error: (error, stack) => SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(child: Text('Unable to load quotes: $error')),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ),
-        ),
-        Positioned(
-          bottom: AppSpacing.xl,
-          left: 0,
-          right: 0,
-          child: AnimatedOpacity(
-            opacity: _showFab ? 1.0 : 0.0,
-            duration: const Duration(milliseconds: 300),
-            child: IgnorePointer(
-              ignoring: !_showFab,
-              child: Center(
-                child: AnimatedBuilder(
-                  animation: _fabAnimationController,
-                  builder: (context, child) {
-                    final breathValue = _fabAnimationController.value;
-                    final scaledBreath = (sin(breathValue * pi * 2) + 1) / 2;
-                    final scale = 0.95 + (scaledBreath * 0.08);
-                    final slideY = sin(breathValue * pi * 2) * -0.15;
+              ),
+              Positioned(
+                bottom: AppSpacing.xl + barInsets.bottom,
+                left: 0,
+                right: 0,
+                child: AnimatedOpacity(
+                  opacity: _showFab ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 300),
+                  child: IgnorePointer(
+                    ignoring: !_showFab,
+                    child: Center(
+                      child: AnimatedBuilder(
+                        animation: _fabAnimationController,
+                        builder: (context, child) {
+                          final breathValue = _fabAnimationController.value;
+                          final scaledBreath =
+                              (sin(breathValue * pi * 2) + 1) / 2;
+                          final scale = 0.95 + (scaledBreath * 0.08);
+                          final slideY = sin(breathValue * pi * 2) * -0.15;
 
-                    return Transform.translate(
-                      offset: Offset(0, slideY),
-                      child: Transform.scale(scale: scale, child: child),
-                    );
-                  },
-                  child: FloatingActionButton(
-                    onPressed: _scrollToTop,
-                    child: const Icon(
-                      Icons.arrow_upward,
-                      color: AppColors.kcSurfaceLight,
+                          return Transform.translate(
+                            offset: Offset(0, slideY),
+                            child: Transform.scale(scale: scale, child: child),
+                          );
+                        },
+                        child: PlatformFloatingButton(
+                          onPressed: _scrollToTop,
+                          tooltip: 'Scroll to top',
+                          icon: const Icon(Icons.arrow_upward),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-        ),
-      ],
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -279,19 +281,27 @@ class _ScatterQuoteCard extends StatelessWidget {
   }
 }
 
-/// Pins the category chips row below the app bar so it stays visible while
-/// the quote grid scrolls.
-class _CategoryChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
-  const _CategoryChipsHeaderDelegate({
+/// Pins the search field and category chips row below the app bar so they
+/// stay visible while the quote grid scrolls. [topInset] reserves the area
+/// under the floating iOS glass app bar (zero on Android).
+class _SearchFiltersHeaderDelegate extends SliverPersistentHeaderDelegate {
+  const _SearchFiltersHeaderDelegate({
+    required this.topInset,
     required this.backgroundColor,
-    required this.child,
+    required this.searchField,
+    required this.categoryChips,
   });
 
+  static const double searchRowHeight = 64;
   static const double chipRowHeight = 56;
-  static const double _extent = chipRowHeight + AppSpacing.sm;
 
+  final double topInset;
   final Color backgroundColor;
-  final Widget child;
+  final Widget searchField;
+  final Widget categoryChips;
+
+  double get _extent =>
+      topInset + searchRowHeight + chipRowHeight + AppSpacing.sm;
 
   @override
   double get minExtent => _extent;
@@ -307,14 +317,25 @@ class _CategoryChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
   ) {
     return ColoredBox(
       color: backgroundColor,
-      child: Align(alignment: Alignment.topCenter, child: child),
+      child: Column(
+        children: [
+          SizedBox(height: topInset),
+          SizedBox(
+            height: searchRowHeight,
+            child: Center(child: searchField),
+          ),
+          SizedBox(height: chipRowHeight, child: categoryChips),
+        ],
+      ),
     );
   }
 
   @override
-  bool shouldRebuild(_CategoryChipsHeaderDelegate oldDelegate) {
-    return oldDelegate.backgroundColor != backgroundColor ||
-        oldDelegate.child != child;
+  bool shouldRebuild(_SearchFiltersHeaderDelegate oldDelegate) {
+    return oldDelegate.topInset != topInset ||
+        oldDelegate.backgroundColor != backgroundColor ||
+        oldDelegate.searchField != searchField ||
+        oldDelegate.categoryChips != categoryChips;
   }
 }
 

@@ -11,6 +11,8 @@ import '../../../../app/constants/app_anims.dart';
 import '../../../../app/constants/app_colors.dart';
 import '../../../../app/constants/app_spacing.dart';
 import '../../../../core/widgets/app_dot_lottie.dart';
+import '../../../../core/widgets/platform/platform_button.dart';
+import '../../../../core/widgets/platform/platform_scaffold.dart';
 import '../../../navigation/presentation/screens/main_shell_screen.dart';
 import '../../viewmodels/onboarding_viewmodel.dart';
 
@@ -99,10 +101,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
 
     viewmodel.attachViewportWidth(MediaQuery.sizeOf(context).width);
 
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
+    return PlatformScaffold(
+      // Builder so bar insets resolve inside the scaffold body.
+      body: Builder(
+        builder: (context) => Padding(
+          padding: const EdgeInsets.all(AppSpacing.xl) + context.barInsets,
           child: Column(
             children: [
               Expanded(
@@ -141,14 +144,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                 duration: const Duration(milliseconds: 300),
                 child: SizedBox(
                   width: double.infinity,
-                  child: FilledButton(
+                  child: PlatformButton(
                     onPressed: state.isLastSlide ? _completeOnboarding : null,
-                    child: Text(
-                      'Get Started',
-                      style: context.theme.textTheme.labelLarge?.copyWith(
-                        color: AppColors.kcSurfaceLight,
-                      ),
-                    ),
+                    child: const Text('Get Started'),
                   ),
                 ),
               ),

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -30,8 +31,15 @@ abstract final class AppTheme {
         error: AppColors.kcError,
       ),
       textTheme: textTheme,
+      cupertinoOverrideTheme: _cupertinoTheme,
     );
   }
+
+  /// Brand tint for the Cupertino/liquid glass widgets used on iOS;
+  /// brightness is still derived from the Material theme.
+  static const _cupertinoTheme = CupertinoThemeData(
+    primaryColor: AppColors.kcPrimary,
+  );
 
   static ThemeData dark() {
     final textTheme =
@@ -69,6 +77,7 @@ abstract final class AppTheme {
         error: AppColors.kcError,
       ),
       textTheme: textTheme,
+      cupertinoOverrideTheme: _cupertinoTheme,
     );
   }
 }

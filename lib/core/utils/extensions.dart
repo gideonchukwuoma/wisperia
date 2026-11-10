@@ -25,6 +25,14 @@ extension StyledContext on BuildContext {
   bool get isDesktopOrTablet => isTablet || isDesktop;
 
   ColorScheme get colorScheme => theme.colorScheme;
+
+  /// Whether platform widgets should render their iOS (liquid glass) variant.
+  bool get isIOS => theme.platform == TargetPlatform.iOS;
+
+  /// Space reserved by floating bars around the current body. Non-zero only
+  /// under the iOS glass scaffold, where content scrolls behind its bars;
+  /// on Android the scaffold's SafeArea has already consumed it.
+  EdgeInsets get barInsets => MediaQuery.paddingOf(this);
 }
 
 extension SizedBoxExtension on int {

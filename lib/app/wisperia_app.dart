@@ -26,7 +26,13 @@ class WisperiaApp extends ConsumerWidget {
         final media = MediaQuery.of(context);
         return MediaQuery(
           data: media.copyWith(textScaler: TextScaler.linear(fontScale)),
-          child: child ?? const SizedBox.shrink(),
+          // App text style for content inserted straight into the overlay
+          // without a Material ancestor (e.g. iOS glass toasts), which would
+          // otherwise inherit the underlined debug fallback style.
+          child: DefaultTextStyle(
+            style: Theme.of(context).textTheme.bodyMedium!,
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
     );

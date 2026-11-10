@@ -5,13 +5,17 @@ import 'package:wisperia/core/widgets/app_snackbar.dart';
 
 import '../../app/constants/app_colors.dart';
 import '../../app/constants/app_spacing.dart';
+import '../../app/providers/ads_providers.dart';
 import '../../app/providers/user_preferences_providers.dart';
 import '../../core/utils/utils.dart';
 import '../../features/quotes/domain/entities/quote.dart';
 import '../../features/quotes/providers/quote_share_provider.dart';
+import 'platform/platform_button.dart';
+import 'platform/platform_icon_button.dart';
 
-/// Share + favorite actions for a quote card. [boundaryKey] must identify
-/// the [RepaintBoundary] wrapping the card so sharing captures its pixels.
+/// Share + favorite actions for a quote card, built from platform buttons
+/// (liquid glass on iOS). [boundaryKey] must identify the [RepaintBoundary]
+/// wrapping the card so sharing captures its pixels.
 class QuoteCardActions extends ConsumerWidget {
   const QuoteCardActions({
     super.key,
@@ -26,11 +30,16 @@ class QuoteCardActions extends ConsumerWidget {
   /// Icon-only layout for tight spots like grid tiles.
   final bool compact;
 
-  void _share(WidgetRef ref) {
+  Future<void> _share(WidgetRef ref) async {
     HapticFeedback.lightImpact();
-    ref
+    // Read before awaiting: the ref is unusable if this card unmounts while
+    // the share sheet is open.
+    final ads = ref.read(adsControllerProvider.notifier);
+    await ref
         .read(quoteShareControllerProvider)
         .shareQuoteCard(boundaryKey: boundaryKey, quote: quote);
+    // Returning from the share sheet is a natural break for an interstitial.
+    ads.registerActionForInterstitial();
   }
 
   void _copy(BuildContext context) {
@@ -69,25 +78,22 @@ class QuoteCardActions extends ConsumerWidget {
       return Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          IconButton(
+          PlatformIconButton(
             onPressed: () => _copy(context),
             icon: const Icon(Icons.copy_all_rounded),
-            iconSize: 20,
-            visualDensity: VisualDensity.compact,
+            compact: true,
             tooltip: 'Copy quote',
           ),
-          IconButton(
+          PlatformIconButton(
             onPressed: () => _share(ref),
             icon: const Icon(Icons.ios_share_outlined),
-            iconSize: 20,
-            visualDensity: VisualDensity.compact,
+            compact: true,
             tooltip: 'Share card',
           ),
-          IconButton(
+          PlatformIconButton(
             onPressed: () => _toggleFavorite(context, ref),
             icon: favoriteIcon,
-            iconSize: 20,
-            visualDensity: VisualDensity.compact,
+            compact: true,
             color: favoriteColor,
             tooltip: favoriteTooltip,
           ),
@@ -97,21 +103,22 @@ class QuoteCardActions extends ConsumerWidget {
 
     return Row(
       children: [
-        IconButton.filledTonal(
+        PlatformIconButton(
           onPressed: () => _copy(context),
           icon: const Icon(Icons.copy_all_rounded),
           tooltip: 'Copy quote',
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
-          child: FilledButton.tonalIcon(
+          child: PlatformButton(
             onPressed: () => _share(ref),
+            tonal: true,
             icon: const Icon(Icons.ios_share_outlined),
-            label: const Text('Share Card'),
+            child: const Text('Share Card'),
           ),
         ),
         const SizedBox(width: AppSpacing.md),
-        IconButton.filledTonal(
+        PlatformIconButton(
           onPressed: () => _toggleFavorite(context, ref),
           icon: favoriteIcon,
           color: favoriteColor,

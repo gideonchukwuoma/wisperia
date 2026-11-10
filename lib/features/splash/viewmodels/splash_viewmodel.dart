@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../app/providers/ads_providers.dart';
 import '../../../app/providers/user_preferences_providers.dart';
 import '../../quotes/providers/quote_providers.dart';
 
@@ -12,7 +13,8 @@ enum SplashDestination { onboarding, main }
 
 /// Decides the post-splash destination.
 ///
-/// Emits `null` while the splash animation plays and quotes refresh, then resolves to a
+/// Emits `null` while the splash animation plays, quotes refresh and ad
+/// consent is gathered (UMP form / iOS tracking prompt), then resolves to a
 /// [SplashDestination] based on whether onboarding was already completed.
 @riverpod
 class SplashViewmodel extends _$SplashViewmodel {
@@ -28,6 +30,7 @@ class SplashViewmodel extends _$SplashViewmodel {
     Future.wait([
       Future.delayed(_splashDuration),
       refreshCachedQuotesData(),
+      ref.read(adsControllerProvider.notifier).initialize(),
     ]).then((_) {
       final completed = ref.read(onboardingCompletedProvider);
       state = completed ? SplashDestination.main : SplashDestination.onboarding;

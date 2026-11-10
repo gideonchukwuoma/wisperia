@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:wisperia/app/constants/app_pngs.dart';
 import 'package:wisperia/core/widgets/bounce_scale.dart';
 import 'package:wisperia/core/widgets/image_view.dart';
+import 'package:wisperia/core/widgets/platform/platform_scaffold.dart';
 
 import '../../../navigation/presentation/screens/main_shell_screen.dart';
 import '../../../onboarding/presentation/screens/onboarding_screen.dart';
@@ -57,7 +58,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       }
     });
 
-    return Scaffold(
+    return PlatformScaffold(
       body: Column(
         crossAxisAlignment: .center,
         mainAxisAlignment: .center,

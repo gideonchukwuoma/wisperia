@@ -18,6 +18,7 @@ Wisperia is a premium offline-first inspirational quote app built with Flutter. 
 - **Fully Offline** — All quotes seeded into an Isar local database on first launch; no network required
 - **Platform Adaptive UI** — Material Design on Android; Cupertino + Liquid Glass navigation on iOS
 - **Theming** — Light, Dark, and System theme modes with persistent preference
+- **Ads (AdMob)** — Adaptive banner above the tab bar plus a frequency-capped interstitial after sharing, gated behind Google UMP consent and iOS App Tracking Transparency
 
 ---
 
@@ -41,6 +42,8 @@ Discipline · Success · Leadership · Business · Wealth · Faith · Stoicism �
 | Notifications    | `flutter_local_notifications`                  |
 | Permissions      | `permission_handler`                           |
 | Icons / SVG      | `flutter_svg`                                  |
+| iOS glass UI     | `liquid_glass_widgets`                         |
+| Ads / consent    | `google_mobile_ads` (incl. UMP), `app_tracking_transparency` |
 
 ---
 
@@ -55,15 +58,15 @@ UI → ViewModel → UseCase → Repository → Datasource → Isar
 ```
 lib/
 ├── app/
-│   ├── constants/       # AppColors, AppSpacing, AppRadius, AppDurations
-│   ├── providers/       # App-wide Riverpod providers (prefs, storage, init)
+│   ├── constants/       # AppColors, AppSpacing, AppRadius, AppDurations, AppAdUnits
+│   ├── providers/       # App-wide Riverpod providers (prefs, storage, init, ads)
 │   ├── routes/          # GoRouter configuration
 │   ├── startup/         # Bootstrap (Isar + SharedPreferences setup)
 │   └── theme/           # AppTheme, ThemeService
 │
 ├── core/
 │   ├── storage/         # IsarService
-│   └── widgets/
+│   └── widgets/         # Shared widgets incl. BannerAdFrame (AdMob banner)
 │       └── platform/    # PlatformScaffold, PlatformButton, PlatformDialog,
 │                        # PlatformTextField, PlatformNavigationBar
 │
@@ -119,7 +122,7 @@ kcQuoteCard        = Color(0xFFF4F2FF)   // Card fill
 | Home       | Today's quote card (bounce animation), streak stats, calendar strip, share/favorite actions   |
 | Discover   | Search bar + category filters + masonry quote grid with infinite local pagination             |
 | Favorites  | Swipeable Apple Wallet-style card stack                                                       |
-| Settings   | Appearance (theme), Reading (font size, animations), Notifications (daily reminder), App info |
+| Settings   | Appearance (theme), Reading (font size, animations), Notifications (daily reminder), Ad privacy options (GDPR regions only), App info |
 
 ---
 
@@ -139,6 +142,20 @@ flutter run
 ```
 
 Quotes are seeded automatically from `assets/data/quotes.json` on first launch and never re-read from assets afterward.
+
+---
+
+## Ads (Google AdMob)
+
+| Piece | Location |
+| ----- | -------- |
+| App IDs | Android: `AndroidManifest.xml` (`com.google.android.gms.ads.APPLICATION_ID`) · iOS: `Info.plist` (`GADApplicationIdentifier`, currently Google's test App ID) |
+| Ad unit IDs | `lib/app/constants/app_ad_units.dart` — debug builds always use Google test units; replace the `_release*` values before shipping |
+| Consent + SDK init | `AdsController` in `lib/app/providers/ads_providers.dart`, started from the splash: UMP form (if required) → ATT prompt (iOS) → `MobileAds.initialize()` |
+| Banner | `BannerAdFrame` wraps the main shell's tab stack; floats above the glass tab bar on iOS and extends `context.barInsets`, sits in a column above the navigation bar on Android |
+| Interstitial | Shown after every 2nd card share, at most once per 2 minutes (`AdsController.registerActionForInterstitial`) |
+
+No ads load until consent allows it. Configure the GDPR and IDFA messages in the AdMob console under **Privacy & messaging**.
 
 ---
 

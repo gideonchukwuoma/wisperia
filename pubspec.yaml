@@ -1,7 +1,7 @@
 name: wisperia
 description: "An Inspirational Quote Messages App."
 publish_to: "none" # Remove this line if you wish to publish to pub.dev
-version: 0.0.1+2
+version: 0.0.1+3
 
 environment:
   sdk: ^3.11.3
@@ -30,6 +30,9 @@ dependencies:
   cached_network_image: ^3.4.1
   dio:
   awesome_snackbar_content:
+  liquid_glass_widgets: ^1.17.1
+  google_mobile_ads: ^9.2.0
+  app_tracking_transparency: ^2.0.7
 
 dev_dependencies:
   flutter_test:

@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../utils/extensions.dart';
+
 class PlatformTextField extends StatelessWidget {
   const PlatformTextField({
     super.key,
@@ -15,9 +17,7 @@ class PlatformTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
-
-    if (isIOS) {
+    if (context.isIOS) {
       return CupertinoTextField(
         controller: controller,
         placeholder: placeholder,

@@ -1,26 +1,27 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
+import '../../utils/extensions.dart';
+
+/// Shows a single-action alert: a liquid glass dialog on iOS, Material
+/// [AlertDialog] elsewhere.
 Future<void> showPlatformDialog({
   required BuildContext context,
   required String title,
   required String message,
 }) async {
-  final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
-
-  if (isIOS) {
-    await showCupertinoDialog<void>(
+  if (context.isIOS) {
+    await GlassDialog.show<void>(
       context: context,
-      builder: (context) => CupertinoAlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
+      title: title,
+      message: message,
+      actions: [
+        GlassDialogAction(
+          label: 'OK',
+          isPrimary: true,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
     );
     return;
   }
