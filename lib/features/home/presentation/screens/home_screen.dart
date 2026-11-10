@@ -37,6 +37,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   // Identifies the share card render boundary; must survive rebuilds, which
   // is why the screen stays stateful.
   final GlobalKey _shareBoundaryKey = GlobalKey();
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +63,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             streakStats: streakStats,
             calendarQuote: calendarQuote,
             shareBoundaryKey: _shareBoundaryKey,
+            scrollController: _scrollController,
           ),
           loading: () => const Center(child: WisperiaLoadingIndicator()),
           error: (error, stackTrace) {
@@ -79,6 +87,7 @@ class _QuoteContent extends ConsumerWidget {
     required this.streakStats,
     required this.calendarQuote,
     required this.shareBoundaryKey,
+    required this.scrollController,
   });
 
   final Quote quote;
@@ -86,6 +95,9 @@ class _QuoteContent extends ConsumerWidget {
   final StreakStats streakStats;
   final AsyncValue<Quote> calendarQuote;
   final GlobalKey shareBoundaryKey;
+  final ScrollController scrollController;
+
+  static const _scrollDuration = Duration(milliseconds: 600);
 
   /// Brings [_TodayQuoteCard] into view; [shareBoundaryKey] already marks it.
   /// Runs after the frame so the hidden calendar card has left the layout.
@@ -97,7 +109,22 @@ class _QuoteContent extends ConsumerWidget {
         cardContext,
         // Centered so the card stays clear of the iOS glass app bar.
         alignment: 0.5,
-        duration: const Duration(milliseconds: 600),
+        duration: _scrollDuration,
+        curve: Curves.easeInOutCubic,
+      );
+    });
+  }
+
+  /// Scrolls to the end so the selected day's card sits fully in view
+  /// (the bottom padding already clears the tab bar and banner). Runs after
+  /// the frame so the freshly loaded card is part of the scroll extent.
+  void _scrollToCalendarCard() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!scrollController.hasClients) return;
+      final position = scrollController.position;
+      position.animateTo(
+        position.maxScrollExtent,
+        duration: _scrollDuration,
         curve: Curves.easeInOutCubic,
       );
     });
@@ -114,7 +141,19 @@ class _QuoteContent extends ConsumerWidget {
     // Bar insets clear the floating glass bars on iOS; zero on Android.
     final barInsets = context.barInsets;
 
+    // A past day's quote finished loading after a chip tap: bring it in view.
+    ref.listen(calendarQuoteProvider, (previous, next) {
+      final finishedLoading =
+          previous?.isLoading == true && !next.isLoading && next.hasValue;
+      final isPastDay = !isSameDay(
+        ref.read(selectedCalendarDateProvider),
+        DateTime.now(),
+      );
+      if (finishedLoading && isPastDay) _scrollToCalendarCard();
+    });
+
     return CustomScrollView(
+      controller: scrollController,
       slivers: [
         // Today: greeting, streaks, and the shareable daily quote card.
         SliverPadding(
@@ -189,10 +228,17 @@ class _QuoteContent extends ConsumerWidget {
                           ? null
                           : (_) {
                               HapticFeedback.selectionClick();
+                              final isReselect = isSameDay(date, selectedDate);
                               ref
                                   .read(selectedCalendarDateProvider.notifier)
                                   .setDate(date);
-                              if (isSameDay(date, now)) _scrollToTodayCard();
+                              if (isSameDay(date, now)) {
+                                _scrollToTodayCard();
+                              } else if (isReselect && calendarQuote.hasValue) {
+                                // Same day again: no reload fires, so scroll
+                                // to the already loaded card directly.
+                                _scrollToCalendarCard();
+                              }
                             },
                     );
                   },
