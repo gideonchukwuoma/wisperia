@@ -505,8 +505,9 @@ class _YesterdayQuoteSheet extends ConsumerWidget {
     final quoteAsync = ref.watch(yesterdayQuoteProvider);
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
+    // Horizontal sheet padding comes from showPlatformModalSheet.
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.xl),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
       child: quoteAsync.when(
         data: (quote) => Column(
           mainAxisSize: MainAxisSize.min,

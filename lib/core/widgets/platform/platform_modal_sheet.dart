@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
+import '../../../app/constants/app_spacing.dart';
 import '../../utils/extensions.dart';
 
 /// Shows a bottom sheet: a liquid glass sheet with detents on iOS, Material
 /// modal bottom sheet elsewhere.
+///
+/// Content is wrapped in a scrollbar-backed scroll view with the app-wide
+/// [AppSpacing.sheet] horizontal padding, so builders only lay out their
+/// rows and tall content (e.g. long option lists) stays reachable.
 Future<void> showPlatformModalSheet({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -17,7 +22,7 @@ Future<void> showPlatformModalSheet({
       // sheet; scrolling keeps tall content reachable at the half detent.
       builder: (sheetContext) => Material(
         type: MaterialType.transparency,
-        child: SingleChildScrollView(child: builder(sheetContext)),
+        child: _SheetScrollBody(child: builder(sheetContext)),
       ),
     );
     return;
@@ -26,6 +31,44 @@ Future<void> showPlatformModalSheet({
   await showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
-    builder: builder,
+    useSafeArea: true,
+    // Scroll-controlled so the sheet sizes to its content, capped below.
+    isScrollControlled: true,
+    constraints: BoxConstraints(
+      maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+    ),
+    builder: (sheetContext) => _SheetScrollBody(child: builder(sheetContext)),
   );
+}
+
+/// Scrollable sheet body with a visible scrollbar and sheet padding.
+class _SheetScrollBody extends StatefulWidget {
+  const _SheetScrollBody({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_SheetScrollBody> createState() => _SheetScrollBodyState();
+}
+
+class _SheetScrollBodyState extends State<_SheetScrollBody> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scrollbar(
+      controller: _scrollController,
+      child: SingleChildScrollView(
+        controller: _scrollController,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sheet),
+        child: widget.child,
+      ),
+    );
+  }
 }

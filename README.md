@@ -12,7 +12,7 @@ Wisperia is a premium offline-first inspirational quote app built with Flutter. 
 - **Yesterday's Quote** — Accessible via a subtle sheet so it never distracts from today
 - **Daily Quote Calendar** — Scroll back through any day of the month and revisit previous quotes
 - **Streak Tracking** — Current streak and best streak stored locally; increments on each daily open
-- **Discover** — Masonry grid of quotes filterable by category and searchable by text or author
+- **Discover** — Grid of quotes searchable by text or author, with a sort & filter sheet (daily mix, author A–Z/Z–A, shortest/longest; multi-select categories)
 - **Favorites** — Apple Wallet-style stacked cards with swipe-left/right card cycling
 - **Quote Image Generator** — Locally generated shareable PNG cards (Minimal, Gradient, Dark, Premium templates) for WhatsApp, Instagram, X, and Facebook
 - **Fully Offline** — All quotes seeded into an Isar local database on first launch; no network required
@@ -121,7 +121,7 @@ kcQuoteCard        = Color(0xFFF4F2FF)   // Card fill
 | Splash     | Elastic scale + fade logo animation → routes based on onboarding state                        |
 | Onboarding | 3 slides, 5-second auto-advance, per-slide progress bar, "Get Started" CTA on final slide     |
 | Home       | Today's quote card (bounce animation), streak stats, calendar strip, share/favorite actions   |
-| Discover   | Search bar + category filters + masonry quote grid with infinite local pagination             |
+| Discover   | Search bar + sort & filter bottom sheet (sort order, categories) + quote grid with native ads |
 | Favorites  | Swipeable Apple Wallet-style card stack                                                       |
 | Settings   | Appearance (theme), Reading (font size, animations), Notifications (daily reminder), Ads (24h ad-free via rewarded ad, privacy options in GDPR regions), About (version, rate, support, privacy policy, terms, licenses — links in `AppLinks`) |
 

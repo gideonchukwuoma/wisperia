@@ -12,7 +12,9 @@ class QuoteAssetDataSource {
 
   /// Static method suitable for use with compute() in an isolate.
   /// Loads and parses quotes from JSON string without needing rootBundle.
-  static Future<List<QuoteRecord>> loadQuotesInIsolate(String jsonString) async {
+  static Future<List<QuoteRecord>> loadQuotesInIsolate(
+    String jsonString,
+  ) async {
     return _parseQuotesFromJson(jsonString);
   }
 

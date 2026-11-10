@@ -7,4 +7,7 @@ abstract final class AppSpacing {
   static const double xxl = 32;
   static const double xxxl = 48;
   static const double giant = 64;
+
+  /// Horizontal padding for bottom sheet content (lists, scroll views).
+  static const double sheet = 10;
 }

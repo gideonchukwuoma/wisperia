@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../categories/data/local_categories.dart';
@@ -66,7 +67,43 @@ class SelectedCategoryFiltersController extends Notifier<Set<String>> {
     }
     state = next;
   }
+
+  void clear() {
+    state = <String>{};
+  }
 }
+
+/// How Discover orders its (filtered) quotes.
+enum DiscoverSortOrder {
+  /// Seeded shuffle that stays stable for the day.
+  dailyMix,
+  authorAscending,
+  authorDescending,
+  shortestFirst,
+  longestFirst,
+}
+
+final discoverSortOrderProvider =
+    NotifierProvider<DiscoverSortOrderController, DiscoverSortOrder>(
+      DiscoverSortOrderController.new,
+    );
+
+class DiscoverSortOrderController extends Notifier<DiscoverSortOrder> {
+  @override
+  DiscoverSortOrder build() => DiscoverSortOrder.dailyMix;
+
+  void setOrder(DiscoverSortOrder value) {
+    state = value;
+  }
+}
+
+/// Number of sort/filter choices that differ from the defaults; drives the
+/// badge on the Discover filter button.
+final activeDiscoverFilterCountProvider = Provider<int>((ref) {
+  final categories = ref.watch(selectedCategoryFiltersProvider);
+  final sortOrder = ref.watch(discoverSortOrderProvider);
+  return categories.length + (sortOrder == DiscoverSortOrder.dailyMix ? 0 : 1);
+});
 
 /// Applies category filters and free-text search to the full quote list.
 final filteredDiscoverQuotesProvider = Provider<AsyncValue<List<Quote>>>((ref) {
@@ -109,13 +146,33 @@ final discoverSeedProvider = Provider<int>((ref) {
   return now.year * 1000 + now.month * 100 + now.day;
 });
 
-final shuffledDiscoverQuotesProvider = Provider<AsyncValue<List<Quote>>>((ref) {
+/// Filtered quotes in the selected [DiscoverSortOrder]; ties keep the
+/// daily shuffle so equal authors/lengths still vary day to day.
+final sortedDiscoverQuotesProvider = Provider<AsyncValue<List<Quote>>>((ref) {
   final filteredAsync = ref.watch(filteredDiscoverQuotesProvider);
   final seed = ref.watch(discoverSeedProvider);
+  final sortOrder = ref.watch(discoverSortOrderProvider);
 
   return filteredAsync.whenData((quotes) {
-    final randomized = [...quotes];
-    randomized.shuffle(Random(seed));
-    return randomized;
+    final sorted = [...quotes]..shuffle(Random(seed));
+
+    int byAuthor(Quote a, Quote b) =>
+        a.author.toLowerCase().compareTo(b.author.toLowerCase());
+    int byLength(Quote a, Quote b) => a.text.length.compareTo(b.text.length);
+
+    // List.sort isn't stable; mergeSort keeps the shuffled order for ties.
+    switch (sortOrder) {
+      case DiscoverSortOrder.dailyMix:
+        break;
+      case DiscoverSortOrder.authorAscending:
+        mergeSort(sorted, compare: byAuthor);
+      case DiscoverSortOrder.authorDescending:
+        mergeSort(sorted, compare: (a, b) => byAuthor(b, a));
+      case DiscoverSortOrder.shortestFirst:
+        mergeSort(sorted, compare: byLength);
+      case DiscoverSortOrder.longestFirst:
+        mergeSort(sorted, compare: (a, b) => byLength(b, a));
+    }
+    return sorted;
   });
 });

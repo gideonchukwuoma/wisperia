@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,8 +11,10 @@ import '../../../../app/constants/app_colors.dart';
 import '../../../../app/constants/app_spacing.dart';
 import '../../../../core/widgets/expandable_quote_card.dart';
 import '../../../../core/widgets/native_ad_card.dart';
-import '../../../../core/widgets/platform/platform_chip.dart';
+import '../../../../core/widgets/platform/platform_button.dart';
 import '../../../../core/widgets/platform/platform_icon_button.dart';
+import '../../../../core/widgets/platform/platform_list_section.dart';
+import '../../../../core/widgets/platform/platform_modal_sheet.dart';
 import '../../../../core/widgets/platform/platform_scaffold.dart';
 import '../../../../core/widgets/platform/platform_search_field.dart';
 import '../../../../core/widgets/quote_card_actions.dart';
@@ -19,9 +22,10 @@ import '../../../../core/widgets/typewriter_text.dart';
 import '../../../quotes/domain/entities/quote.dart';
 import '../../../quotes/providers/quote_ui_providers.dart';
 
-/// Browse/search tab. All filtering and shuffling logic lives in
+/// Browse/search tab. All filtering and sorting logic lives in
 /// quote_ui_providers; the screen only renders provider state through
-/// platform widgets (liquid glass on iOS).
+/// platform widgets (liquid glass on iOS). Sort and category filters live in
+/// a platform bottom sheet opened from the button beside the search bar.
 class DiscoverScreen extends ConsumerStatefulWidget {
   const DiscoverScreen({super.key});
 
@@ -114,11 +118,27 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen>
     return slivers..add(grid(start, quotes.length));
   }
 
+  void _openFilterSheet() {
+    HapticFeedback.lightImpact();
+    FocusScope.of(context).unfocus();
+    showPlatformModalSheet(
+      context: context,
+      builder: (context) => const _DiscoverFilterSheet(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final categories = ref.watch(quoteCategoriesProvider);
-    final selectedCategories = ref.watch(selectedCategoryFiltersProvider);
-    final quotesAsync = ref.watch(shuffledDiscoverQuotesProvider);
+    final quotesAsync = ref.watch(sortedDiscoverQuotesProvider);
+    final activeFilterCount = ref.watch(activeDiscoverFilterCountProvider);
+
+    // New sort/filter results start from the top rather than mid-scroll.
+    void jumpToTop(Object? previous, Object? next) {
+      if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    }
+
+    ref.listen(discoverSortOrderProvider, jumpToTop);
+    ref.listen(selectedCategoryFiltersProvider, jumpToTop);
 
     return PlatformScaffold(
       appBarTitle: 'Discover',
@@ -147,49 +167,45 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen>
                           backgroundColor: Theme.of(
                             context,
                           ).scaffoldBackgroundColor,
-                          searchField: Padding(
+                          searchRow: Padding(
                             padding: const EdgeInsets.fromLTRB(
                               AppSpacing.lg,
                               AppSpacing.sm,
                               AppSpacing.lg,
                               AppSpacing.sm,
                             ),
-                            child: PlatformSearchField(
-                              placeholder: 'Search quotes, authors, categories',
-                              onChanged: (value) => ref
-                                  .read(discoverSearchQueryProvider.notifier)
-                                  .setQuery(value),
-                            ),
-                          ),
-                          categoryChips: ListView.separated(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.lg,
-                            ),
-                            scrollDirection: Axis.horizontal,
-                            itemBuilder: (context, index) {
-                              final category = categories[index];
-                              final selected = selectedCategories.contains(
-                                category,
-                              );
-
-                              return PlatformChip(
-                                filter: true,
-                                selected: selected,
-                                label: category,
-                                onSelected: (enabled) {
-                                  HapticFeedback.selectionClick();
-                                  ref
-                                      .read(
-                                        selectedCategoryFiltersProvider
-                                            .notifier,
-                                      )
-                                      .toggle(category, enabled);
-                                },
-                              );
-                            },
-                            separatorBuilder: (_, _) =>
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: PlatformSearchField(
+                                    placeholder:
+                                        'Search quotes, authors, categories',
+                                    onChanged: (value) => ref
+                                        .read(
+                                          discoverSearchQueryProvider.notifier,
+                                        )
+                                        .setQuery(value),
+                                  ),
+                                ),
                                 const SizedBox(width: AppSpacing.sm),
-                            itemCount: categories.length,
+                                // Badge counts choices that differ from the
+                                // defaults so active filters stay visible.
+                                Badge(
+                                  isLabelVisible: activeFilterCount > 0,
+                                  label: Text('$activeFilterCount'),
+                                  backgroundColor: AppColors.kcPrimary,
+                                  child: PlatformIconButton(
+                                    onPressed: _openFilterSheet,
+                                    tooltip: 'Sort & filter',
+                                    icon: Icon(
+                                      context.isIOS
+                                          ? CupertinoIcons.slider_horizontal_3
+                                          : Icons.tune,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -308,27 +324,23 @@ class _ScatterQuoteCard extends StatelessWidget {
   }
 }
 
-/// Pins the search field and category chips row below the app bar so they
-/// stay visible while the quote grid scrolls. [topInset] reserves the area
+/// Pins the search row (search field + filter button) below the app bar so
+/// it stays visible while the quote grid scrolls. [topInset] reserves the area
 /// under the floating iOS glass app bar (zero on Android).
 class _SearchFiltersHeaderDelegate extends SliverPersistentHeaderDelegate {
   const _SearchFiltersHeaderDelegate({
     required this.topInset,
     required this.backgroundColor,
-    required this.searchField,
-    required this.categoryChips,
+    required this.searchRow,
   });
 
   static const double searchRowHeight = 64;
-  static const double chipRowHeight = 56;
 
   final double topInset;
   final Color backgroundColor;
-  final Widget searchField;
-  final Widget categoryChips;
+  final Widget searchRow;
 
-  double get _extent =>
-      topInset + searchRowHeight + chipRowHeight + AppSpacing.sm;
+  double get _extent => topInset + searchRowHeight;
 
   @override
   double get minExtent => _extent;
@@ -349,9 +361,8 @@ class _SearchFiltersHeaderDelegate extends SliverPersistentHeaderDelegate {
           SizedBox(height: topInset),
           SizedBox(
             height: searchRowHeight,
-            child: Center(child: searchField),
+            child: Center(child: searchRow),
           ),
-          SizedBox(height: chipRowHeight, child: categoryChips),
         ],
       ),
     );
@@ -361,8 +372,99 @@ class _SearchFiltersHeaderDelegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(_SearchFiltersHeaderDelegate oldDelegate) {
     return oldDelegate.topInset != topInset ||
         oldDelegate.backgroundColor != backgroundColor ||
-        oldDelegate.searchField != searchField ||
-        oldDelegate.categoryChips != categoryChips;
+        oldDelegate.searchRow != searchRow;
+  }
+}
+
+/// Sort order (single choice) and category filters (multi-select) for the
+/// Discover grid. Changes apply live; Reset restores the defaults.
+class _DiscoverFilterSheet extends ConsumerWidget {
+  const _DiscoverFilterSheet();
+
+  static const _sortLabels = <DiscoverSortOrder, String>{
+    DiscoverSortOrder.dailyMix: 'Daily mix',
+    DiscoverSortOrder.authorAscending: 'Author (A–Z)',
+    DiscoverSortOrder.authorDescending: 'Author (Z–A)',
+    DiscoverSortOrder.shortestFirst: 'Shortest first',
+    DiscoverSortOrder.longestFirst: 'Longest first',
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final categories = ref.watch(quoteCategoriesProvider);
+    final selectedCategories = ref.watch(selectedCategoryFiltersProvider);
+    final sortOrder = ref.watch(discoverSortOrderProvider);
+    final activeFilterCount = ref.watch(activeDiscoverFilterCountProvider);
+
+    // Horizontal sheet padding comes from showPlatformModalSheet.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Sort & Filter',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              PlatformTextButton(
+                onPressed: activeFilterCount == 0
+                    ? null
+                    : () {
+                        HapticFeedback.selectionClick();
+                        ref
+                            .read(discoverSortOrderProvider.notifier)
+                            .setOrder(DiscoverSortOrder.dailyMix);
+                        ref
+                            .read(selectedCategoryFiltersProvider.notifier)
+                            .clear();
+                      },
+                label: const Text('Reset'),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          PlatformListSection(
+            title: 'Sort by',
+            children: [
+              for (final entry in _sortLabels.entries)
+                PlatformCheckTile(
+                  title: entry.value,
+                  checked: sortOrder == entry.key,
+                  onChanged: (_) {
+                    HapticFeedback.selectionClick();
+                    ref
+                        .read(discoverSortOrderProvider.notifier)
+                        .setOrder(entry.key);
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          PlatformListSection(
+            title: 'Categories',
+            children: [
+              for (final category in categories)
+                PlatformCheckTile(
+                  title: category,
+                  multiSelect: true,
+                  checked: selectedCategories.contains(category),
+                  onChanged: (enabled) {
+                    HapticFeedback.selectionClick();
+                    ref
+                        .read(selectedCategoryFiltersProvider.notifier)
+                        .toggle(category, enabled);
+                  },
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 

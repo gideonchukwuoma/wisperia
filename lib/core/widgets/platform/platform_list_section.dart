@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
@@ -125,6 +126,58 @@ class PlatformInfoTile extends StatelessWidget {
       subtitle: subtitle == null ? null : Text(subtitle!),
       trailing: trailing,
       onTap: onTap,
+    );
+  }
+}
+
+/// Selectable row: a glass list tile with a trailing checkmark on iOS. On
+/// Android a [CheckboxListTile] when [multiSelect] is set, otherwise a
+/// selected [ListTile] with a check. Place inside a [PlatformListSection].
+class PlatformCheckTile extends StatelessWidget {
+  const PlatformCheckTile({
+    required this.title,
+    required this.checked,
+    required this.onChanged,
+    super.key,
+    this.multiSelect = false,
+  });
+
+  final String title;
+  final bool checked;
+
+  /// Receives the requested checked state.
+  final ValueChanged<bool> onChanged;
+
+  /// Independent toggles (e.g. filters) rather than one-of-many (e.g. sort).
+  final bool multiSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = context.colorScheme.primary;
+
+    if (context.isIOS) {
+      return GlassListTile(
+        title: Text(title, style: context.theme.textTheme.bodyLarge),
+        trailing: checked
+            ? Icon(CupertinoIcons.checkmark_alt, color: primary, size: 20)
+            : null,
+        onTap: () => onChanged(!checked),
+      );
+    }
+
+    if (multiSelect) {
+      return CheckboxListTile(
+        value: checked,
+        title: Text(title),
+        onChanged: (value) => onChanged(value ?? false),
+      );
+    }
+
+    return ListTile(
+      selected: checked,
+      title: Text(title),
+      trailing: checked ? Icon(Icons.check, color: primary) : null,
+      onTap: () => onChanged(!checked),
     );
   }
 }
