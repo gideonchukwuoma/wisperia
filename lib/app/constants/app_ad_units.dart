@@ -17,7 +17,8 @@ abstract final class AppAdUnits {
   //=============== Release units (TODO: replace) ==============\\
   static const _releaseBannerAndroid = 'ca-app-pub-3272173606771259/5072784651';
   static const _releaseBannerIOS = _testBannerIOS;
-  static const _releaseInterstitialAndroid = _testInterstitialAndroid;
+  static const _releaseInterstitialAndroid =
+      'ca-app-pub-3272173606771259/4834034946';
   static const _releaseInterstitialIOS = _testInterstitialIOS;
 
   static bool get _isIOS => defaultTargetPlatform == TargetPlatform.iOS;
