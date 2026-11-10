@@ -1,13 +1,17 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/constants/app_links.dart';
 import '../../../../app/constants/app_spacing.dart';
+import '../../../../app/providers/app_initializer_provider.dart';
 import '../../../../app/providers/ads_providers.dart';
 import '../../../../app/providers/user_preferences_providers.dart';
 import '../../../../app/theme/theme_service.dart';
 import '../../../../core/utils/date_helpers.dart';
 import '../../../../core/utils/extensions.dart';
+import '../../../../core/utils/utils.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/platform/platform_choice_group.dart';
 import '../../../../core/widgets/platform/platform_list_section.dart';
@@ -15,7 +19,7 @@ import '../../../../core/widgets/platform/platform_scaffold.dart';
 import '../../../../core/widgets/platform/platform_slider.dart';
 
 /// Settings tab. All state lives in providers (theme, reminders, font
-/// scale, ads); the screen only dispatches changes. Rows are platform widgets,
+/// scale, ads, app version); the screen only dispatches changes. Rows are platform widgets,
 /// so iOS renders inset-grouped liquid glass sections.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -63,6 +67,34 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
+  void _openLink(BuildContext context, String url) {
+    HapticFeedback.selectionClick();
+    openExternalLink(context, Uri.parse(url));
+  }
+
+  void _contactSupport(BuildContext context, String version) {
+    HapticFeedback.selectionClick();
+    openExternalLink(
+      context,
+      Uri(
+        scheme: 'mailto',
+        path: AppLinks.supportEmail,
+        query: 'subject=${Uri.encodeComponent('Wisperia support ($version)')}',
+      ),
+    );
+  }
+
+  void _showLicenses(BuildContext context, String version) {
+    HapticFeedback.selectionClick();
+    // Root navigator so the page covers the tab bar.
+    showLicensePage(
+      context: context,
+      applicationName: 'Wisperia',
+      applicationVersion: version,
+      useRootNavigator: true,
+    );
+  }
+
   String _adFreeUntilLabel(BuildContext context, DateTime until) {
     final day = isSameDay(until, DateTime.now()) ? 'today' : 'tomorrow';
     final time = TimeOfDay.fromDateTime(until).format(context);
@@ -75,6 +107,17 @@ class SettingsScreen extends ConsumerWidget {
     final remindersEnabled = ref.watch(remindersEnabledProvider);
     final fontScale = ref.watch(fontScaleProvider);
     final ads = ref.watch(adsControllerProvider);
+    final version = ref.watch(appVersionProvider).value ?? '';
+    final linkIcon = Icon(
+      context.isIOS ? CupertinoIcons.arrow_up_right : Icons.open_in_new,
+      size: 18,
+      color: context.colorScheme.onSurfaceVariant,
+    );
+    final chevronIcon = Icon(
+      context.isIOS ? CupertinoIcons.chevron_forward : Icons.chevron_right,
+      size: 18,
+      color: context.colorScheme.onSurfaceVariant,
+    );
 
     return PlatformScaffold(
       appBarTitle: 'Settings',
@@ -166,20 +209,43 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                   ],
                   const SizedBox(height: AppSpacing.xl),
-                  const PlatformListSection(
+                  PlatformListSection(
                     title: 'About',
                     children: [
                       PlatformInfoTile(
-                        title: 'Offline-first defaults',
-                        subtitle:
-                            'Quotes, favorites, and streak stats are stored locally.',
+                        title: 'Version',
+                        trailing: Text(
+                          version,
+                          style: context.theme.textTheme.bodyMedium?.copyWith(
+                            color: context.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                       ),
                       PlatformInfoTile(
-                        title: 'Planned Extensions',
-                        subtitle:
-                            'AI quote explanation, journaling, widgets, backend sync, '
-                            'premium subscription, audio quotes, user accounts, and '
-                            'cloud favorites.',
+                        title: 'Rate Wisperia',
+                        trailing: linkIcon,
+                        onTap: () => _openLink(context, AppLinks.storeListing),
+                      ),
+                      PlatformInfoTile(
+                        title: 'Contact support',
+                        trailing: linkIcon,
+                        onTap: () => _contactSupport(context, version),
+                      ),
+                      PlatformInfoTile(
+                        title: 'Privacy policy',
+                        trailing: linkIcon,
+                        onTap: () => _openLink(context, AppLinks.privacyPolicy),
+                      ),
+                      PlatformInfoTile(
+                        title: 'Terms of service',
+                        trailing: linkIcon,
+                        onTap: () =>
+                            _openLink(context, AppLinks.termsOfService),
+                      ),
+                      PlatformInfoTile(
+                        title: 'Open-source licenses',
+                        trailing: chevronIcon,
+                        onTap: () => _showLicenses(context, version),
                       ),
                     ],
                   ),

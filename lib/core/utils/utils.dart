@@ -1,7 +1,24 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../widgets/app_snackbar.dart';
+
+/// Opens [uri] outside the app (browser, mail client, store), with an error
+/// snackbar when nothing on the device can handle it.
+Future<void> openExternalLink(BuildContext context, Uri uri) async {
+  final opened = await launchUrl(
+    uri,
+    mode: LaunchMode.externalApplication,
+  ).catchError((_) => false);
+  if (opened || !context.mounted) return;
+  AppSnackbar.show(
+    context,
+    title: 'Unable to open link',
+    message: 'Please try again later',
+    type: AlertType.error,
+  );
+}
 
 void copyValue(
   BuildContext context, {

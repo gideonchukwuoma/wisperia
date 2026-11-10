@@ -33,6 +33,8 @@ dependencies:
   liquid_glass_widgets: ^1.17.1
   google_mobile_ads: ^9.2.0
   app_tracking_transparency: ^2.0.7
+  package_info_plus: ^10.2.2
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

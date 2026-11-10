@@ -39,6 +39,7 @@ Discipline · Success · Leadership · Business · Wealth · Faith · Stoicism �
 | Fonts            | `google_fonts` (Plus Jakarta Sans)             |
 | Animations       | `lottie`                                       |
 | Sharing          | `share_plus`                                   |
+| App info / links | `package_info_plus`, `url_launcher`            |
 | Notifications    | `flutter_local_notifications`                  |
 | Permissions      | `permission_handler`                           |
 | Icons / SVG      | `flutter_svg`                                  |
@@ -122,7 +123,7 @@ kcQuoteCard        = Color(0xFFF4F2FF)   // Card fill
 | Home       | Today's quote card (bounce animation), streak stats, calendar strip, share/favorite actions   |
 | Discover   | Search bar + category filters + masonry quote grid with infinite local pagination             |
 | Favorites  | Swipeable Apple Wallet-style card stack                                                       |
-| Settings   | Appearance (theme), Reading (font size, animations), Notifications (daily reminder), Ads (24h ad-free via rewarded ad, privacy options in GDPR regions), App info |
+| Settings   | Appearance (theme), Reading (font size, animations), Notifications (daily reminder), Ads (24h ad-free via rewarded ad, privacy options in GDPR regions), About (version, rate, support, privacy policy, terms, licenses — links in `AppLinks`) |
 
 ---
 

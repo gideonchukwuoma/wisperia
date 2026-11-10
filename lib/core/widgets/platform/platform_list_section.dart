@@ -92,11 +92,15 @@ class PlatformInfoTile extends StatelessWidget {
     required this.title,
     super.key,
     this.subtitle,
+    this.trailing,
     this.onTap,
   });
 
   final String title;
   final String? subtitle;
+
+  /// Trailing accessory, e.g. a value or an external-link icon.
+  final Widget? trailing;
 
   /// Makes the row tappable (e.g. to open a form); read-only when null.
   final VoidCallback? onTap;
@@ -111,6 +115,7 @@ class PlatformInfoTile extends StatelessWidget {
         subtitle: subtitle == null
             ? null
             : Text(subtitle!, style: textTheme.bodySmall),
+        trailing: trailing,
         onTap: onTap,
       );
     }
@@ -118,6 +123,7 @@ class PlatformInfoTile extends StatelessWidget {
     return ListTile(
       title: Text(title),
       subtitle: subtitle == null ? null : Text(subtitle!),
+      trailing: trailing,
       onTap: onTap,
     );
   }
