@@ -15,7 +15,7 @@ abstract final class AppAdUnits {
   static const _testInterstitialIOS = 'ca-app-pub-3940256099942544/4411468910';
 
   //=============== Release units (TODO: replace) ==============\\
-  static const _releaseBannerAndroid = _testBannerAndroid;
+  static const _releaseBannerAndroid = 'ca-app-pub-3272173606771259/5072784651';
   static const _releaseBannerIOS = _testBannerIOS;
   static const _releaseInterstitialAndroid = _testInterstitialAndroid;
   static const _releaseInterstitialIOS = _testInterstitialIOS;
