@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/corner_mark_card.dart';
 import '../../../../app/constants/app_radius.dart';
 import '../../../../app/constants/app_spacing.dart';
 import '../../../../core/utils/extensions.dart';
@@ -34,17 +35,20 @@ class CategoriesScreen extends StatelessWidget {
                 ),
                 itemBuilder: (context, index) {
                   final category = categories[index];
-                  return Container(
-                    alignment: Alignment.center,
+                  return CornerMarkCard(
+                    seed: index,
+                    markSize: 64,
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(AppRadius.lg),
                       border: Border.all(color: Theme.of(context).dividerColor),
                     ),
-                    child: Text(
-                      category.name,
-                      style: Theme.of(context).textTheme.titleMedium,
-                      textAlign: TextAlign.center,
+                    child: Center(
+                      child: Text(
+                        category.name,
+                        style: Theme.of(context).textTheme.titleMedium,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   );
                 },

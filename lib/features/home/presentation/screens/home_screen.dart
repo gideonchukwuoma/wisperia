@@ -9,6 +9,7 @@ import '../../../../app/constants/app_radius.dart';
 import '../../../../app/constants/app_spacing.dart';
 import '../../../../app/providers/user_preferences_providers.dart';
 import '../../../../core/utils/date_helpers.dart';
+import '../../../../core/widgets/corner_mark_card.dart';
 import '../../../../core/widgets/expandable_quote_card.dart';
 import '../../../../core/widgets/platform/platform_button.dart';
 import '../../../../core/widgets/platform/platform_chip.dart';
@@ -332,7 +333,9 @@ class _TodayQuoteCard extends StatelessWidget {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final quoteStyle = Theme.of(context).textTheme.headlineSmall;
 
-    return Container(
+    return CornerMarkCard(
+      seed: quote.id,
+      markSize: 128,
       padding: const EdgeInsets.all(AppSpacing.xl),
       decoration: BoxDecoration(
         gradient: AppColors.cardAccentGradient(
@@ -398,7 +401,9 @@ class _CalendarQuoteCard extends StatelessWidget {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final quoteStyle = Theme.of(context).textTheme.bodyLarge;
 
-    return Container(
+    return CornerMarkCard(
+      // Day mixed in so revisiting a repeated quote on another day varies.
+      seed: quote.id * 31 + selectedDate.day,
       width: expanded ? double.infinity : null,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
@@ -517,7 +522,8 @@ class _YesterdayQuoteSheet extends ConsumerWidget {
             const SizedBox(height: AppSpacing.lg),
             QuoteCardWithActions(
               quote: quote,
-              card: Container(
+              card: CornerMarkCard(
+                seed: quote.id,
                 width: double.infinity,
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 decoration: BoxDecoration(

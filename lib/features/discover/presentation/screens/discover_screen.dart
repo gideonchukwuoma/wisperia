@@ -9,6 +9,7 @@ import 'package:wisperia/core/widgets/wisperia_loading_indicator.dart';
 
 import '../../../../app/constants/app_colors.dart';
 import '../../../../app/constants/app_spacing.dart';
+import '../../../../core/widgets/corner_mark_card.dart';
 import '../../../../core/widgets/expandable_quote_card.dart';
 import '../../../../core/widgets/native_ad_card.dart';
 import '../../../../core/widgets/platform/platform_button.dart';
@@ -496,7 +497,9 @@ class _DiscoverCardBody extends StatelessWidget {
       ),
     );
 
-    return Container(
+    return CornerMarkCard(
+      seed: quote.id,
+      markSize: expanded ? 120 : 72,
       width: expanded ? double.infinity : null,
       padding: EdgeInsets.all(expanded ? AppSpacing.xl : AppSpacing.md),
       decoration: BoxDecoration(

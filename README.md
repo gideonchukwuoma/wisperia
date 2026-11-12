@@ -68,7 +68,7 @@ lib/
 │
 ├── core/
 │   ├── storage/         # IsarService
-│   └── widgets/         # Shared widgets incl. BannerAdFrame, NativeAdCard (AdMob)
+│   └── widgets/         # Shared widgets incl. CornerMarkCard, BannerAdFrame, NativeAdCard
 │       └── platform/    # PlatformScaffold, PlatformButton, PlatformDialog,
 │                        # PlatformTextField, PlatformNavigationBar
 │
@@ -112,6 +112,8 @@ kcQuoteCard        = Color(0xFFF4F2FF)   // Card fill
 **Radius:** 16 · 20 · 24 · 32
 
 **Animation durations:** 200ms · 300ms · 500ms
+
+**Card corner marks:** quote and category cards use `CornerMarkCard`, which tucks a faded, slightly tilted brand mark from `AppPngs.all` into one corner behind the content. The mark, corner and tilt are seeded per card (e.g. quote id), so a card always looks the same.
 
 ---
 

@@ -10,6 +10,7 @@ import 'package:wisperia/core/widgets/wisperia_loading_indicator.dart';
 import '../../../../app/constants/app_colors.dart';
 import '../../../../app/constants/app_spacing.dart';
 import '../../../../app/providers/user_preferences_providers.dart';
+import '../../../../core/widgets/corner_mark_card.dart';
 import '../../../../core/widgets/platform/platform_button.dart';
 import '../../../../core/widgets/platform/platform_icon_button.dart';
 import '../../../../core/widgets/platform/platform_scaffold.dart';
@@ -278,7 +279,9 @@ class _FavoriteCardBody extends StatelessWidget {
     );
     final categoryChip = Chip(label: Text(quote.category));
 
-    return Container(
+    return CornerMarkCard(
+      seed: quote.id,
+      markSize: 140,
       padding: const EdgeInsets.all(AppSpacing.xl),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
