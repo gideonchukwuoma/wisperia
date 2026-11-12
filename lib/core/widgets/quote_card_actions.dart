@@ -58,8 +58,8 @@ class QuoteCardActions extends ConsumerWidget {
       context,
       title: isFavorite ? 'Removed from favorites' : 'Added to favorites',
       message: isFavorite
-          ? 'Oh no!, This quote has been removed from favorites'
-          : 'Yay!, This quote has been added to favorites',
+          ? 'Oh no! This quote has been removed from favorites'
+          : 'Yay! This quote has been added to favorites',
       type: isFavorite ? AlertType.error : AlertType.success,
     );
     ref.read(favoriteQuoteIdsProvider.notifier).toggle(quote.id);
