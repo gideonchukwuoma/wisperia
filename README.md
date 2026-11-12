@@ -17,6 +17,7 @@ Wisperia is a premium offline-first inspirational quote app built with Flutter. 
 - **Quote Image Generator** — Locally generated shareable PNG cards (Minimal, Gradient, Dark, Premium templates) for WhatsApp, Instagram, X, and Facebook
 - **Fully Offline** — All quotes seeded into an Isar local database on first launch; no network required
 - **Platform Adaptive UI** — Material Design on Android; Cupertino + Liquid Glass navigation on iOS
+- **Adaptive Navigation** — Bottom tab bar on phones; an expandable side navigation on tablets and unfolded foldables (≥ 600dp wide, starts expanded ≥ 840dp): a floating liquid glass sidebar on iOS, a Material `NavigationRail` on Android
 - **Theming** — Light, Dark, and System theme modes with persistent preference
 - **Ads (AdMob)** — Adaptive banner above the tab bar, native ads in the Discover grid, a frequency-capped interstitial after sharing, an app open ad on returning to the app, and a rewarded "remove ads for 24 hours" break — all gated behind Google UMP consent and iOS App Tracking Transparency
 

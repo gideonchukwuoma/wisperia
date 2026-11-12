@@ -31,8 +31,13 @@ class _BannerAdFrameState extends ConsumerState<BannerAdFrame> {
   bool _isLoaded = false;
 
   /// Width the current banner was sized for; a change (rotation, foldable
-  /// unfolding, split view) triggers a reload at the new width.
+  /// unfolding, split view, side navigation) triggers a reload at the new
+  /// width.
   int? _requestedWidth;
+
+  /// Width the frame is laid out at, which is narrower than the screen when
+  /// a side navigation sits beside it.
+  int? _availableWidth;
 
   @override
   void didChangeDependencies() {
@@ -47,9 +52,8 @@ class _BannerAdFrameState extends ConsumerState<BannerAdFrame> {
   }
 
   Future<void> _loadIfNeeded() async {
-    if (!ref.read(adsControllerProvider).showAds) return;
-
-    final width = MediaQuery.sizeOf(context).width.truncate();
+    final width = _availableWidth;
+    if (!ref.read(adsControllerProvider).showAds || width == null) return;
     if (width == _requestedWidth) return;
     _requestedWidth = width;
 
@@ -121,6 +125,27 @@ class _BannerAdFrameState extends ConsumerState<BannerAdFrame> {
             ),
           );
 
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth.truncate();
+        if (width != _availableWidth) {
+          _availableWidth = width;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _loadIfNeeded();
+          });
+        }
+        return _layout(context, bannerView, bannerHeight);
+      },
+    );
+  }
+
+  /// Floats the banner above the glass tab bar on iOS; stacks it above the
+  /// Material navigation bar elsewhere.
+  Widget _layout(
+    BuildContext context,
+    Widget? bannerView,
+    double bannerHeight,
+  ) {
     if (context.isIOS) {
       final media = MediaQuery.of(context);
       return Stack(

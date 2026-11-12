@@ -8,6 +8,7 @@ import '../../../../core/widgets/banner_ad_frame.dart';
 import '../../../../core/widgets/platform/platform_dialog.dart';
 import '../../../../core/widgets/platform/platform_navigation_bar.dart';
 import '../../../../core/widgets/platform/platform_scaffold.dart';
+import '../../../../core/widgets/platform/platform_side_navigation.dart';
 import '../../../discover/presentation/screens/discover_screen.dart';
 import '../../../favorites/presentation/screens/favorites_screen.dart';
 import '../../../home/presentation/screens/home_screen.dart';
@@ -17,7 +18,9 @@ import '../../viewmodels/main_shell_viewmodel.dart';
 /// Root tab shell. Tab selection state lives in [MainShellViewmodel];
 /// screens are kept alive in an [IndexedStack] under a platform tab bar
 /// (floating liquid glass on iOS, Material navigation bar elsewhere), with
-/// an AdMob banner anchored just above the bar. Once the shell is on
+/// an AdMob banner anchored just above the bar. On wide screens (tablets,
+/// unfolded foldables) the tab bar becomes an expandable side navigation.
+/// Once the shell is on
 /// screen it checks the stores for an app update and shows the prompts.
 class MainShellScreen extends ConsumerStatefulWidget {
   const MainShellScreen({super.key});
@@ -53,6 +56,23 @@ class MainShellScreen extends ConsumerStatefulWidget {
 }
 
 class _MainShellScreenState extends ConsumerState<MainShellScreen> {
+  /// Material window size classes: side navigation from "medium" (600dp),
+  /// starting expanded from "expanded" (840dp).
+  static const _sideNavBreakpoint = 600.0;
+  static const _sideNavExpandedBreakpoint = 840.0;
+
+  /// Keeps the tab screens (and their scroll/state) alive when folding or
+  /// unfolding moves them between the two layouts.
+  final _contentKey = GlobalKey();
+
+  /// User's expand/collapse choice; null follows the screen width.
+  bool? _sideNavExpanded;
+
+  void _onTabSelected(int value) {
+    HapticFeedback.selectionClick();
+    ref.read(mainShellViewmodelProvider.notifier).setTab(value);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -95,6 +115,13 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
   @override
   Widget build(BuildContext context) {
     final index = ref.watch(mainShellViewmodelProvider);
+    final width = MediaQuery.sizeOf(context).width;
+    final useSideNav = width >= _sideNavBreakpoint;
+
+    final content = BannerAdFrame(
+      key: _contentKey,
+      child: IndexedStack(index: index, children: MainShellScreen._screens),
+    );
 
     ref.listen(appUpdateControllerProvider, (previous, next) {
       final iosUpdate = next.iosUpdate;
@@ -124,17 +151,31 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
         }
       },
       child: PlatformScaffold(
-        body: BannerAdFrame(
-          child: IndexedStack(index: index, children: MainShellScreen._screens),
-        ),
-        bottomNavigationBar: PlatformNavigationBar(
-          currentIndex: index,
-          items: MainShellScreen._items,
-          onTap: (value) {
-            HapticFeedback.selectionClick();
-            ref.read(mainShellViewmodelProvider.notifier).setTab(value);
-          },
-        ),
+        body: useSideNav
+            ? Row(
+                children: [
+                  PlatformSideNavigation(
+                    currentIndex: index,
+                    items: MainShellScreen._items,
+                    onTap: _onTabSelected,
+                    expanded:
+                        _sideNavExpanded ?? width >= _sideNavExpandedBreakpoint,
+                    onExpandedChanged: (value) {
+                      HapticFeedback.lightImpact();
+                      setState(() => _sideNavExpanded = value);
+                    },
+                  ),
+                  Expanded(child: content),
+                ],
+              )
+            : content,
+        bottomNavigationBar: useSideNav
+            ? null
+            : PlatformNavigationBar(
+                currentIndex: index,
+                items: MainShellScreen._items,
+                onTap: _onTabSelected,
+              ),
       ),
     );
   }
