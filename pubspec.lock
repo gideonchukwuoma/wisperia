@@ -573,6 +573,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.8.0"
+  in_app_update_flutter:
+    dependency: "direct main"
+    description:
+      name: in_app_update_flutter
+      sha256: dc1c197a826275ae7b6592ab6f734c9fa639447c3e4f168aa78d37ffb02f8167
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.1.0"
   intl:
     dependency: transitive
     description:

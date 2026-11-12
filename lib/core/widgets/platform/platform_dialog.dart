@@ -40,3 +40,53 @@ Future<void> showPlatformDialog({
     ),
   );
 }
+
+/// Shows a two-action prompt: a liquid glass dialog on iOS, Material
+/// [AlertDialog] elsewhere. Resolves to true only when [confirmLabel] is
+/// chosen; dismissing or [cancelLabel] resolves to false.
+Future<bool> showPlatformConfirmDialog({
+  required BuildContext context,
+  required String title,
+  required String message,
+  required String confirmLabel,
+  String cancelLabel = 'Cancel',
+}) async {
+  if (context.isIOS) {
+    final confirmed = await GlassDialog.show<bool>(
+      context: context,
+      title: title,
+      message: message,
+      actions: [
+        GlassDialogAction(
+          label: cancelLabel,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+        GlassDialogAction(
+          label: confirmLabel,
+          isPrimary: true,
+          onPressed: () => Navigator.of(context).pop(true),
+        ),
+      ],
+    );
+    return confirmed ?? false;
+  }
+
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(cancelLabel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(confirmLabel),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
+}

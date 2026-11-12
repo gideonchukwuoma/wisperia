@@ -40,6 +40,7 @@ Discipline · Success · Leadership · Business · Wealth · Faith · Stoicism �
 | Animations       | `lottie`                                       |
 | Sharing          | `share_plus`                                   |
 | App info / links | `package_info_plus`, `url_launcher`            |
+| In-app updates   | `in_app_update_flutter`                        |
 | Notifications    | `flutter_local_notifications`                  |
 | Permissions      | `permission_handler`                           |
 | Icons / SVG      | `flutter_svg`                                  |
@@ -162,6 +163,16 @@ Quotes are seeded automatically from `assets/data/quotes.json` on first launch a
 Full-screen ads (interstitial, app open, rewarded) share a 2-minute cooldown.
 
 No ads load until consent allows it. Configure the GDPR and IDFA messages in the AdMob console under **Privacy & messaging**.
+
+---
+
+## In-App Updates
+
+`AppUpdateController` (`lib/app/providers/app_update_providers.dart`) checks the stores once per launch, after the main shell appears:
+
+- **Android** — Google Play In-App Updates. Releases with in-app update priority ≥ 4 (set via the Play Developer API) run the blocking immediate flow; others download in the background and a "Update ready → Restart" dialog installs them.
+- **iOS** — compares the installed version with the App Store and shows an "Update available" dialog that opens the App Store sheet in-app (StoreKit).
+- "Later" snoozes that version for 3 days. Checks only succeed for store-installed builds on real devices (not simulators or sideloaded/debug installs).
 
 ---
 

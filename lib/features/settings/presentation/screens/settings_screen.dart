@@ -236,12 +236,12 @@ class SettingsScreen extends ConsumerWidget {
                         trailing: linkIcon,
                         onTap: () => _openLink(context, AppLinks.privacyPolicy),
                       ),
-                      PlatformInfoTile(
-                        title: 'Terms of service',
-                        trailing: linkIcon,
-                        onTap: () =>
-                            _openLink(context, AppLinks.termsOfService),
-                      ),
+                      // PlatformInfoTile(
+                      //   title: 'Terms of service',
+                      //   trailing: linkIcon,
+                      //   onTap: () =>
+                      //       _openLink(context, AppLinks.termsOfService),
+                      // ),
                       PlatformInfoTile(
                         title: 'Open-source licenses',
                         trailing: chevronIcon,

@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wisperia/core/widgets/app_snackbar.dart';
 
+import '../../../../app/providers/app_update_providers.dart';
 import '../../../../core/widgets/banner_ad_frame.dart';
+import '../../../../core/widgets/platform/platform_dialog.dart';
 import '../../../../core/widgets/platform/platform_navigation_bar.dart';
 import '../../../../core/widgets/platform/platform_scaffold.dart';
 import '../../../discover/presentation/screens/discover_screen.dart';
@@ -15,8 +17,9 @@ import '../../viewmodels/main_shell_viewmodel.dart';
 /// Root tab shell. Tab selection state lives in [MainShellViewmodel];
 /// screens are kept alive in an [IndexedStack] under a platform tab bar
 /// (floating liquid glass on iOS, Material navigation bar elsewhere), with
-/// an AdMob banner anchored just above the bar.
-class MainShellScreen extends ConsumerWidget {
+/// an AdMob banner anchored just above the bar. Once the shell is on
+/// screen it checks the stores for an app update and shows the prompts.
+class MainShellScreen extends ConsumerStatefulWidget {
   const MainShellScreen({super.key});
 
   static const routeName = 'mainShell';
@@ -46,8 +49,63 @@ class MainShellScreen extends ConsumerWidget {
   ];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MainShellScreen> createState() => _MainShellScreenState();
+}
+
+class _MainShellScreenState extends ConsumerState<MainShellScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // After the first frame so prompts appear over the app, not the splash.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(appUpdateControllerProvider.notifier).checkForUpdate();
+    });
+  }
+
+  Future<void> _promptIosUpdate(String storeVersion) async {
+    final update = await showPlatformConfirmDialog(
+      context: context,
+      title: 'Update available',
+      message:
+          'Wisperia $storeVersion is on the App Store with the latest '
+          'improvements and fixes.',
+      confirmLabel: 'Update',
+      cancelLabel: 'Later',
+    );
+    final controller = ref.read(appUpdateControllerProvider.notifier);
+    update ? await controller.openIosUpdate() : controller.snoozeIosUpdate();
+  }
+
+  Future<void> _promptAndroidRestart() async {
+    final restart = await showPlatformConfirmDialog(
+      context: context,
+      title: 'Update ready',
+      message:
+          'A new version of Wisperia has been downloaded. Restart now to '
+          'finish installing it.',
+      confirmLabel: 'Restart',
+      cancelLabel: 'Later',
+    );
+    final controller = ref.read(appUpdateControllerProvider.notifier);
+    restart
+        ? await controller.completeAndroidUpdate()
+        : controller.dismissAndroidRestart();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final index = ref.watch(mainShellViewmodelProvider);
+
+    ref.listen(appUpdateControllerProvider, (previous, next) {
+      final iosUpdate = next.iosUpdate;
+      if (iosUpdate != null && previous?.iosUpdate == null) {
+        _promptIosUpdate(iosUpdate.storeVersion);
+      }
+      if (next.isAndroidUpdateDownloaded &&
+          previous?.isAndroidUpdateDownloaded != true) {
+        _promptAndroidRestart();
+      }
+    });
 
     return PopScope(
       canPop: false,
@@ -67,11 +125,11 @@ class MainShellScreen extends ConsumerWidget {
       },
       child: PlatformScaffold(
         body: BannerAdFrame(
-          child: IndexedStack(index: index, children: _screens),
+          child: IndexedStack(index: index, children: MainShellScreen._screens),
         ),
         bottomNavigationBar: PlatformNavigationBar(
           currentIndex: index,
-          items: _items,
+          items: MainShellScreen._items,
           onTap: (value) {
             HapticFeedback.selectionClick();
             ref.read(mainShellViewmodelProvider.notifier).setTab(value);
