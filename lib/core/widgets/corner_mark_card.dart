@@ -2,17 +2,18 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../app/constants/app_colors.dart';
 import '../../app/constants/app_pngs.dart';
 import 'image_view.dart';
 
-/// Card surface with a faint brand mark from [AppPngs.all] tucked into one
-/// of its corners, behind the content. The mark fades out from the corner
+/// Card surface with a faint [AppPngs.appIconAlt] brand mark tucked into a
+/// randomly chosen corner, behind the content. The mark fades out from the corner
 /// towards the card centre so it reads as texture, not a sticker.
 ///
 /// Drop-in for a padded, decorated [Container]: [decoration] paints the
 /// card, the mark is layered over it and partly bleeds past the edge (the
 /// card clips it to its rounded shape), then [child] sits on top inside
-/// [padding]. [seed] picks the mark, corner and tilt, so pass something
+/// [padding]. [seed] picks the corner and tilt, so pass something
 /// stable per card (e.g. the quote id) to keep the same look across
 /// rebuilds, hero transitions and the collapsed/expanded variants.
 class CornerMarkCard extends StatelessWidget {
@@ -50,10 +51,6 @@ class CornerMarkCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final random = Random(seed);
 
-    var mark = AppPngs.all[random.nextInt(AppPngs.all.length)];
-    // The white mark disappears on light cards; use its purple twin there.
-    if (!isDark && mark == AppPngs.appIconAlt) mark = AppPngs.appIcon;
-
     final corner = _corners[random.nextInt(_corners.length)];
     final tilt = (random.nextDouble() - 0.5) * 0.6;
     final offset = -markSize * _bleed;
@@ -86,7 +83,10 @@ class CornerMarkCard extends StatelessWidget {
                     child: Transform.rotate(
                       angle: tilt,
                       child: ImageView.asset(
-                        mark,
+                        AppPngs.appIconAlt,
+                        // The mark is white; tint it on light cards so it
+                        // stays visible.
+                        color: isDark ? null : AppColors.kcPrimary,
                         width: markSize,
                         height: markSize,
                         fit: BoxFit.contain,

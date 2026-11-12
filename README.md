@@ -113,7 +113,7 @@ kcQuoteCard        = Color(0xFFF4F2FF)   // Card fill
 
 **Animation durations:** 200ms · 300ms · 500ms
 
-**Card corner marks:** quote and category cards use `CornerMarkCard`, which tucks a faded, slightly tilted brand mark from `AppPngs.all` into one corner behind the content. The mark, corner and tilt are seeded per card (e.g. quote id), so a card always looks the same.
+**Card corner marks:** quote and category cards use `CornerMarkCard`, which tucks a faded, slightly tilted `AppPngs.appIconAlt` mark into a random corner behind the content (tinted primary on light cards). The corner and tilt are seeded per card (e.g. quote id), so a card always looks the same.
 
 ---
 
